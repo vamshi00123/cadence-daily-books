@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -213,14 +214,15 @@ def build_buy_links(meta: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def discover_gemini_models(api_key: str) -> list[str]:
-    candidates = [
+    preferred = [
         os.environ.get("GEMINI_MODEL", "").strip(),
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
         "gemini-3-flash-preview",
+        "gemini-flash-latest",
+        "gemini-flash-lite-latest",
     ]
-    ordered = [m for m in candidates if m]
+    ordered = [m for m in preferred if m]
     try:
         req = urllib.request.Request(
             "https://generativelanguage.googleapis.com/v1beta/models",
@@ -232,10 +234,20 @@ def discover_gemini_models(api_key: str) -> list[str]:
         for item in data.get("models", []):
             methods = item.get("supportedGenerationMethods") or []
             name = (item.get("name") or "").replace("models/", "")
-            if "generateContent" in methods and "flash" in name and "tts" not in name and "image" not in name:
+            if (
+                "generateContent" in methods
+                and "gemini" in name
+                and "tts" not in name
+                and "image" not in name
+                and "embedding" not in name
+            ):
                 discovered.append(name)
-        if discovered:
-            return discovered[:4] + [m for m in ordered if m not in discovered]
+        # Put discovered flash/pro models after explicit preferred ones, deduplicated
+        combined = []
+        for m in ordered + sorted(discovered, reverse=True):
+            if m and m not in combined:
+                combined.append(m)
+        return combined
     except urllib.error.HTTPError as err:
         print(f"Model list check returned HTTP {err.code}.")
     except Exception as exc:
@@ -308,11 +320,8 @@ Rules:
 
     last_err = "Unknown Gemini API error"
     for model in discover_gemini_models(api_key):
-        endpoints = [
-            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-            f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent",
-        ]
-        for endpoint in endpoints:
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        for attempt in range(2):
             req = urllib.request.Request(
                 endpoint,
                 data=json.dumps(payload).encode("utf-8"),
@@ -334,7 +343,10 @@ Rules:
             except urllib.error.HTTPError as err:
                 last_err = f"{model} -> HTTP {err.code}: {_extract_safe_error(err)}"
                 print(last_err)
-                continue
+                if err.code in (429, 503) and attempt == 0:
+                    time.sleep(5)
+                    continue
+                break
 
     raise RuntimeError(f"Gemini API failed across candidate models. Last error: {last_err}")
 
