@@ -228,7 +228,7 @@ def discover_gemini_models(api_key: str) -> list[str]:
             "https://generativelanguage.googleapis.com/v1beta/models",
             headers={"x-goog-api-key": api_key},
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=20) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         discovered = []
         for item in data.get("models", []):
@@ -237,16 +237,17 @@ def discover_gemini_models(api_key: str) -> list[str]:
             if (
                 "generateContent" in methods
                 and "gemini" in name
+                and "flash" in name
                 and "tts" not in name
                 and "image" not in name
                 and "embedding" not in name
             ):
                 discovered.append(name)
-        # Put discovered flash/pro models after explicit preferred ones, deduplicated
         combined = []
         for m in ordered + sorted(discovered, reverse=True):
             if m and m not in combined:
                 combined.append(m)
+        print(f"Candidate Gemini models: {', '.join(combined[:6])}", flush=True)
         return combined
     except urllib.error.HTTPError as err:
         print(f"Model list check returned HTTP {err.code}.")
@@ -322,6 +323,7 @@ Rules:
     for model in discover_gemini_models(api_key):
         endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         for attempt in range(2):
+            print(f"Trying model: {model} (attempt {attempt + 1})", flush=True)
             req = urllib.request.Request(
                 endpoint,
                 data=json.dumps(payload).encode("utf-8"),
@@ -332,20 +334,24 @@ Rules:
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=60) as resp:
+                with urllib.request.urlopen(req, timeout=150) as resp:
                     raw = json.loads(resp.read().decode("utf-8"))
                 text_out = raw["candidates"][0]["content"]["parts"][0]["text"]
                 parsed = json.loads(text_out)
                 if not isinstance(parsed.get("beats"), list) or len(parsed["beats"]) < 3:
                     raise RuntimeError("Gemini response missing required story beats.")
-                print(f"Generated summary via model: {model}")
+                print(f"Generated summary via model: {model}", flush=True)
                 return parsed
             except urllib.error.HTTPError as err:
                 last_err = f"{model} -> HTTP {err.code}: {_extract_safe_error(err)}"
-                print(last_err)
+                print(last_err, flush=True)
                 if err.code in (429, 503) and attempt == 0:
                     time.sleep(5)
                     continue
+                break
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError, RuntimeError) as exc:
+                last_err = f"{model} -> {type(exc).__name__}: {exc}"
+                print(last_err, flush=True)
                 break
 
     raise RuntimeError(f"Gemini API failed across candidate models. Last error: {last_err}")
