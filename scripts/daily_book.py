@@ -76,19 +76,47 @@ def load_books_store() -> dict[str, Any]:
     return {"generatedAt": "", "books": []}
 
 
+def enrich_from_open_library(title: str, author: str) -> dict[str, Any]:
+    try:
+        q = urllib.parse.quote_plus(f"{title} {author}")
+        data = http_get_json(f"https://openlibrary.org/search.json?q={q}&limit=5", timeout=12)
+        for doc in data.get("docs", []):
+            if doc.get("cover_i") or doc.get("key"):
+                return {
+                    "publishedYear": str(doc.get("first_publish_year") or ""),
+                    "coverId": doc.get("cover_i"),
+                    "workKey": doc.get("key") or "",
+                    "isbn": (doc.get("isbn") or [""])[0],
+                }
+    except Exception:
+        pass
+    return {"publishedYear": "", "coverId": None, "workKey": "", "isbn": ""}
+
+
 def pick_todays_book(existing_keys: set[str], today_date: dt.date) -> dict[str, Any]:
     topics = json.loads(TOPICS_FILE.read_text(encoding="utf-8"))
     weekday = str(today_date.weekday())
     rotation = topics.get("weeklyRotation", {}).get(weekday, {})
-    genre = rotation.get("genre", "Philosophy & Ideas")
-    queries = rotation.get("queries", ["nonfiction bestsellers"])
+    genre = rotation.get("genre", "Business & Strategy")
+    queries = rotation.get("queries", ["business strategy"])
     query = queries[today_date.timetuple().tm_yday % len(queries)]
 
-    # 1. Try Open Library search first for rich metadata & fresh discovery
+    # 1. Prioritize curated high-signal Business, Psychology, Money & Startup queue first
+    for candidate in topics.get("curatedSeedQueue", []):
+        if normalize_book_key(candidate["title"], candidate["author"]) not in existing_keys:
+            enriched = enrich_from_open_library(candidate["title"], candidate["author"])
+            return {
+                "title": candidate["title"],
+                "author": candidate["author"],
+                "category": candidate.get("category", genre),
+                **enriched,
+            }
+
+    # 2. Discover fresh top-rated English books via Open Library subject search
     try:
         encoded = urllib.parse.quote_plus(query)
         url = (
-            f"https://openlibrary.org/search.json?q={encoded}"
+            f"https://openlibrary.org/search.json?subject={encoded}"
             "&language=eng&sort=rating&limit=25"
         )
         data = http_get_json(url)
@@ -97,7 +125,7 @@ def pick_todays_book(existing_keys: set[str], today_date: dt.date) -> dict[str, 
             authors = doc.get("author_name") or []
             author = (authors[0] if authors else "").strip()
             editions = int(doc.get("edition_count") or 0)
-            if not title or not author or editions < 4:
+            if not title or not author or editions < 10 or not title.isascii():
                 continue
             if normalize_book_key(title, author) in existing_keys:
                 continue
@@ -113,20 +141,7 @@ def pick_todays_book(existing_keys: set[str], today_date: dt.date) -> dict[str, 
     except Exception as exc:
         print(f"Open Library search fallback triggered: {type(exc).__name__}")
 
-    # 2. Fallback to curated seed queue
-    for candidate in topics.get("curatedSeedQueue", []):
-        if normalize_book_key(candidate["title"], candidate["author"]) not in existing_keys:
-            return {
-                "title": candidate["title"],
-                "author": candidate["author"],
-                "category": candidate.get("category", genre),
-                "publishedYear": "",
-                "coverId": None,
-                "workKey": "",
-                "isbn": "",
-            }
-
-    raise RuntimeError("No unread candidate books found in Open Library or seed queue.")
+    raise RuntimeError("No unread candidate books found in curated queue or Open Library.")
 
 
 def fetch_wikipedia_context(title: str, author: str) -> str:
@@ -197,13 +212,50 @@ def build_buy_links(meta: dict[str, Any]) -> list[dict[str, str]]:
     return links
 
 
+def discover_gemini_models(api_key: str) -> list[str]:
+    candidates = [
+        os.environ.get("GEMINI_MODEL", "").strip(),
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+        "gemini-3-flash-preview",
+    ]
+    ordered = [m for m in candidates if m]
+    try:
+        req = urllib.request.Request(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            headers={"x-goog-api-key": api_key},
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        discovered = []
+        for item in data.get("models", []):
+            methods = item.get("supportedGenerationMethods") or []
+            name = (item.get("name") or "").replace("models/", "")
+            if "generateContent" in methods and "flash" in name and "tts" not in name and "image" not in name:
+                discovered.append(name)
+        if discovered:
+            return discovered[:4] + [m for m in ordered if m not in discovered]
+    except urllib.error.HTTPError as err:
+        print(f"Model list check returned HTTP {err.code}.")
+    except Exception as exc:
+        print(f"Model list check skipped: {type(exc).__name__}")
+    return ordered
+
+
+def _extract_safe_error(err: urllib.error.HTTPError) -> str:
+    try:
+        body = json.loads(err.read().decode("utf-8", errors="replace"))
+        msg = body.get("error", {}).get("message") or str(body)
+        return str(msg)[:220]
+    except Exception:
+        return f"HTTP {err.code}"
+
+
 def generate_summary_with_gemini(meta: dict[str, Any], wiki_context: str) -> dict[str, Any]:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable is missing.")
-
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
-    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     prompt = f"""
 You are a master audio-storyteller and book curator writing for a minimalist daily listening app.
@@ -254,27 +306,37 @@ Rules:
         },
     }
 
-    req = urllib.request.Request(
-        endpoint,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "x-goog-api-key": api_key,
-        },
-        method="POST",
-    )
+    last_err = "Unknown Gemini API error"
+    for model in discover_gemini_models(api_key):
+        endpoints = [
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            f"https://aiplatform.googleapis.com/v1/publishers/google/models/{model}:generateContent",
+        ]
+        for endpoint in endpoints:
+            req = urllib.request.Request(
+                endpoint,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": api_key,
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    raw = json.loads(resp.read().decode("utf-8"))
+                text_out = raw["candidates"][0]["content"]["parts"][0]["text"]
+                parsed = json.loads(text_out)
+                if not isinstance(parsed.get("beats"), list) or len(parsed["beats"]) < 3:
+                    raise RuntimeError("Gemini response missing required story beats.")
+                print(f"Generated summary via model: {model}")
+                return parsed
+            except urllib.error.HTTPError as err:
+                last_err = f"{model} -> HTTP {err.code}: {_extract_safe_error(err)}"
+                print(last_err)
+                continue
 
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as err:
-        raise RuntimeError(f"Gemini API returned HTTP {err.code}.") from None
-
-    text_out = raw["candidates"][0]["content"]["parts"][0]["text"]
-    parsed = json.loads(text_out)
-    if not isinstance(parsed.get("beats"), list) or len(parsed["beats"]) < 3:
-        raise RuntimeError("Gemini response missing required story beats.")
-    return parsed
+    raise RuntimeError(f"Gemini API failed across candidate models. Last error: {last_err}")
 
 
 def build_spoken_script(book: dict[str, Any]) -> str:
