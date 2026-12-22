@@ -20,7 +20,7 @@
     dark: "Obsidian",
     paper: "Warm Paper"
   };
-  const RING_CIRCUMFERENCE = 2 * Math.PI * 104;
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 126;
 
   const state = {
     books: [],
@@ -996,9 +996,9 @@
     const cy = h / 2;
 
     const ringConfigs = [
-      { baseR: 126, amp: 9 * bands.bass, speed: 0.0005, freq: 5, alpha: 0.55, width: 1.8 },
-      { baseR: 148, amp: 12 * bands.mid, speed: -0.0007, freq: 7, alpha: 0.34, width: 1.4 },
-      { baseR: 170, amp: 14 * bands.treble, speed: 0.0004, freq: 9, alpha: 0.2, width: 1.1 }
+      { baseR: 138, amp: 8 * bands.bass, speed: 0.0005, freq: 5, alpha: 0.55, width: 1.8 },
+      { baseR: 158, amp: 11 * bands.mid, speed: -0.0007, freq: 7, alpha: 0.34, width: 1.4 },
+      { baseR: 176, amp: 13 * bands.treble, speed: 0.0004, freq: 9, alpha: 0.2, width: 1.1 }
     ];
 
     ringConfigs.forEach((ring, rIdx) => {
@@ -1852,6 +1852,12 @@
     if (initWebGLPalace()) {
       const gl = state.palaceGl;
       const p = state.palaceProgram;
+      const isPaper = state.theme === "paper";
+      const edgeRgb = isPaper ? [0.6, 0.4, 0.03] : [0.88, 0.69, 0.22];
+      const bookRgb = isPaper ? [0.14, 0.11, 0.08] : [0.96, 0.92, 0.84];
+      const conceptRgb = isPaper ? [0.6, 0.4, 0.03] : [0.92, 0.72, 0.25];
+      const sparkRgb = isPaper ? [0.76, 0.45, 0.04] : [0.95, 0.79, 0.3];
+
       gl.viewport(0, 0, dom.palaceWebglCanvas.width, dom.palaceWebglCanvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1862,9 +1868,9 @@
       state.palaceEdges.forEach(([a, b, concept]) => {
         const highlighted = !state.selectedConcept || (concept && state.selectedConcept === concept) ||
           (a.concepts && a.concepts.includes(state.selectedConcept));
-        const alpha = highlighted ? (state.selectedConcept ? 0.72 : 0.32) : 0.06;
+        const alpha = highlighted ? (state.selectedConcept ? 0.82 : 0.42) : 0.1;
         linePos.push(a.proj.ndcX, a.proj.ndcY, 0, b.proj.ndcX, b.proj.ndcY, 0);
-        lineCol.push(0.88, 0.69, 0.22, alpha, 0.88, 0.69, 0.22, alpha);
+        lineCol.push(edgeRgb[0], edgeRgb[1], edgeRgb[2], alpha, edgeRgb[0], edgeRgb[1], edgeRgb[2], alpha);
       });
 
       if (linePos.length) {
@@ -1890,8 +1896,9 @@
       const ptSize = [];
       state.palaceNodes.forEach((n) => {
         const active = !state.selectedConcept || (n.concepts && n.concepts.includes(state.selectedConcept));
+        const rgb = n.kind === "book" ? bookRgb : (n.kind === "spark" ? sparkRgb : conceptRgb);
         ptPos.push(n.proj.ndcX, n.proj.ndcY, 0);
-        ptCol.push(n.color[0], n.color[1], n.color[2], active ? n.color[3] : 0.18);
+        ptCol.push(rgb[0], rgb[1], rgb[2], active ? 1.0 : 0.22);
         ptSize.push(n.size * n.proj.scale * 1.65);
       });
 

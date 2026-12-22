@@ -146,26 +146,28 @@
           <div class="orbital-stage" id="cover-tilt-card">
             <canvas id="orbital-canvas" width="380" height="380" aria-hidden="true"></canvas>
 
-            <!-- Tactile Liquid-Glass Vinyl Dial (Scratch / Spin to scrub audio) -->
+            <!-- Tactile Liquid-Glass Vinyl Scrubber Ring surrounding Upright Rectangular Cover -->
             <div
               class="vinyl-dial"
               id="vinyl-dial"
               tabindex="0"
               role="slider"
-              aria-label="Vinyl audio scrubber dial. Drag in a circle or press left and right arrow keys to scrub"
+              aria-label="Vinyl audio scrubber ring. Drag around the rim or press left and right arrow keys to scrub"
               aria-valuemin="0"
               aria-valuemax="100"
               aria-valuenow="0"
             >
-              <div class="vinyl-grooves" aria-hidden="true"></div>
-              <div class="vinyl-platter" id="vinyl-platter">
-                <img id="book-cover" class="vinyl-label-cover" src="" alt="" width="150" height="150" loading="eager">
-                <span class="vinyl-spindle" aria-hidden="true"></span>
+              <div class="vinyl-platter" id="vinyl-platter" aria-hidden="true">
+                <div class="vinyl-grooves"></div>
+                <span class="vinyl-notch"></span>
               </div>
-              <svg class="vinyl-progress-ring" viewBox="0 0 220 220" aria-hidden="true">
-                <circle class="vinyl-ring-track" cx="110" cy="110" r="104" />
-                <circle class="vinyl-ring-fill" id="vinyl-ring-fill" cx="110" cy="110" r="104" />
+              <svg class="vinyl-progress-ring" viewBox="0 0 264 264" aria-hidden="true">
+                <circle class="vinyl-ring-track" cx="132" cy="132" r="126" />
+                <circle class="vinyl-ring-fill" id="vinyl-ring-fill" cx="132" cy="132" r="126" />
               </svg>
+              <div class="cover-core">
+                <img id="book-cover" class="book-cover-img" src="" alt="" width="144" height="206" loading="eager">
+              </div>
             </div>
           </div>
 
