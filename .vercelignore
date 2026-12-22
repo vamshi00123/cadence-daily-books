@@ -1,0 +1,11 @@
+.git/
+.github/
+.env
+.env.*
+.env.example
+scripts/
+models/
+requirements.txt
+README.md
+SECURITY.md
+__pycache__/

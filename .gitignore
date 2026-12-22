@@ -5,6 +5,7 @@
 *.pem
 *.key
 secrets/
+.vercel/
 
 # Python
 __pycache__/
