@@ -184,8 +184,8 @@ def cache_book_cover(slug: str, meta: dict[str, Any]) -> str:
         title=meta["title"],
         author=meta["author"],
         category=meta["category"],
-        bg_hex="#141824",
-        accent_hex="#E6843E",
+        bg_hex="#121821",
+        accent_hex="#2BB686",
     )
     return f"assets/covers/{slug}.png"
 
@@ -279,11 +279,13 @@ Category: {meta['category']}
 Context: {wiki_context or 'Use verified literary knowledge of this well-known book.'}
 
 Rules:
-1. Hook the listener in the first two sentences with a vivid story, paradox, or human dilemma.
-2. Write in warm, natural spoken English (like an unforgettable podcast narrator)—easy to understand, never robotic, zero emojis.
-3. Give a respectful shout-out to the author ({meta['author']}) and make clear readers should buy the full book.
-4. Provide 6 rich narrative beats (~220-280 words per beat so the total audio runs ~10-12 minutes).
-5. Return ONLY valid JSON matching this exact schema:
+1. Frame this explicitly as an independent Book Review & Personal Learning Reflection (transformative commentary, NOT replacing the book).
+2. Hook the listener in the first two sentences with a vivid story, paradox, or human dilemma.
+3. Write in warm, natural spoken English (like an unforgettable podcast narrator)—easy to understand, never robotic, zero emojis, and NEVER use LaTeX $math$ symbols (write "1 to n" in plain text, never "$n$").
+4. Give a respectful shout-out to the author ({meta['author']}) and make clear listeners should buy the full book.
+5. Provide 6 rich narrative review beats (~220-280 words per beat so the total audio runs ~10-12 minutes).
+6. Include a strong "whatILearned" section summarizing honest review takeaways in first-person voice.
+7. Return ONLY valid JSON matching this exact schema:
 {{
   "subtitle": "concise intriguing 1-line subtitle",
   "authorShoutout": "2-sentence warm tribute to {meta['author']} and why owning the full book matters",
@@ -305,6 +307,15 @@ Rules:
   "learnAndApply": [
     {{ "action": "Concrete habit to try today", "whyItWorks": "1-2 sentence explanation" }}
   ],
+  "whatILearned": {{
+    "reviewVerdict": "2-sentence honest editorial review of what the book gets right and where to stay thoughtful",
+    "personalLessons": [
+      "First-person lesson 1 starting with 'I learned that...' or 'What stood out to me...'",
+      "First-person lesson 2",
+      "First-person lesson 3"
+    ],
+    "whoShouldRead": "1-2 sentences explaining who will get the most from buying and reading the full book"
+  }},
   "flashcards": [
     {{ "prompt": "Thought-provoking question", "answer": "Crisp memorable answer" }}
   ]
@@ -359,19 +370,27 @@ Rules:
 
 def build_spoken_script(book: dict[str, Any]) -> str:
     parts = [
-        f"Welcome to Cadence Daily. Today's book is {book['title']}, by {book['author']}.",
+        f"Welcome to Cadence Daily Book Review. Today I am reviewing and sharing what I learned from {book['title']}, by {book['author']}.",
         book.get("authorShoutout", ""),
         book.get("hook", ""),
-        f"Here is the big idea. {book.get('coreThesis', '')}",
+        f"Here is the central idea. {book.get('coreThesis', '')}",
     ]
     for beat in book.get("beats", []):
         parts.append(f"{beat['title']}. {beat['narrative']} Key spark: {beat['keyInsight']}")
-    parts.append("Here are your practical takeaways to apply today.")
+    parts.append("Here are practical habits you can test today.")
     for item in book.get("learnAndApply", []):
         parts.append(f"{item['action']}. {item['whyItWorks']}")
+
+    review = book.get("whatILearned") or {}
+    parts.append("Before we wrap up, here is my honest review and what I personally learned from this book.")
+    if review.get("reviewVerdict"):
+        parts.append(review["reviewVerdict"])
+    for lesson in review.get("personalLessons", []):
+        parts.append(lesson)
+
     parts.append(
-        f"That wraps up today's story inspired by {book['title']} by {book['author']}. "
-        "If these ideas resonated with you, tap the buy link in the app to support the author and read the full book."
+        f"Remember, this episode is an independent book review and personal learning reflection—not a replacement for the original work. "
+        f"All credit belongs to {book['author']}. If these lessons helped you think sharper today, support the author by purchasing the full book using the direct link on this page."
     )
     return "\n\n".join(p.strip() for p in parts if p and p.strip())
 
@@ -471,13 +490,14 @@ def main() -> int:
         "coverPath": cover_path,
         "listenMinutes": max(6, round(total_sec / 60)),
         "audioUrl": None,
-        "copyrightNotice": f"Independent educational commentary and storytelling digest. Original work belongs to {meta['author']}.",
+        "copyrightNotice": f"Independent book review & personal learning reflection. Original work and all credit belong to {meta['author']}.",
         "buyLinks": build_buy_links(meta),
         "hook": ai_content["hook"],
         "coreThesis": ai_content["coreThesis"],
         "beats": ai_content["beats"],
         "takeaways": ai_content["takeaways"],
         "learnAndApply": ai_content["learnAndApply"],
+        "whatILearned": ai_content.get("whatILearned"),
         "flashcards": ai_content["flashcards"],
     }
 

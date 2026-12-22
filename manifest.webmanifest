@@ -1,13 +1,13 @@
 {
-  "name": "Cadence — Daily Book Audio Sanctuary",
+  "name": "Cadence — Daily Book Review & Audio Digest",
   "short_name": "Cadence",
-  "description": "One curated book every day. Deep storytelling, key takeaways, and background audio listening with zero tracking.",
+  "description": "One curated book review and personal learning digest every day, with lock-screen audio and zero tracking.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0D0F14",
-  "theme_color": "#0D0F14",
+  "background_color": "#0B0F14",
+  "theme_color": "#0B0F14",
   "icons": [
     {
       "src": "assets/icons/icon-192.png",

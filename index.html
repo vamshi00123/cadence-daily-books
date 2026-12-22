@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0D0F14">
-  <meta name="description" content="Cadence — One book distilled into an immersive daily audio story, key takeaways, and practical lessons. Private, ad-free, zero tracking.">
+  <meta name="theme-color" content="#0B0F14">
+  <meta name="description" content="Cadence — Daily book review, personal learning digest, and lock-screen audio listening. Private, ad-free, zero tracking.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Cadence — Daily Book Audio Sanctuary</title>
@@ -102,6 +102,8 @@
       <section class="hero-stage" aria-label="Today's book overview">
         <div class="hero-content">
           <div class="edition-meta-row">
+            <span class="review-pill mono">BOOK REVIEW &amp; LEARNING DIGEST</span>
+            <span class="meta-dot" aria-hidden="true"></span>
             <span class="edition-date mono" id="book-date"></span>
             <span class="meta-dot" aria-hidden="true"></span>
             <span class="edition-category" id="book-category"></span>
@@ -235,6 +237,27 @@
         <div id="flashcards-grid" class="flashcards-grid"></div>
       </section>
 
+      <!-- Personal Review & What I Learned Section (Fair-Use Commentary) -->
+      <section class="learned-section" aria-label="What I learned from this book">
+        <div class="learned-card">
+          <div class="learned-header">
+            <span class="eyebrow mono">BOOK REVIEW &amp; PERSONAL REFLECTION</span>
+            <h2 class="section-title">What I Learned From This Book</h2>
+            <p class="learned-verdict" id="learned-verdict"></p>
+          </div>
+          <div class="learned-grid">
+            <div>
+              <h3 class="learned-subhead mono">KEY LESSONS I AM KEEPING</h3>
+              <ul class="learned-list" id="learned-lessons-list"></ul>
+            </div>
+            <div class="learned-aside">
+              <h3 class="learned-subhead mono">WHO SHOULD READ THE FULL BOOK</h3>
+              <p class="learned-who" id="learned-who"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Copyright Attribution & Direct Buy Links -->
       <section id="buy-section" class="buy-section" aria-label="Support the author">
         <div class="buy-card">
@@ -251,7 +274,7 @@
 
   <!-- Persistent Docked Audio Bar (Safe-area aware for mobile listening) -->
   <footer class="audio-dock hidden" id="audio-dock" role="region" aria-label="Audio player controls">
-    <audio id="audio-element" preload="metadata" crossorigin="anonymous"></audio>
+    <audio id="audio-element" preload="auto"></audio>
 
     <div class="dock-progress-wrap">
       <input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek audio position">

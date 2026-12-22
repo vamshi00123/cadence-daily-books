@@ -14,7 +14,7 @@
       "coverPath": "assets/covers/zero-to-one-peter-thiel.jpg",
       "listenMinutes": 11,
       "audioUrl": "assets/audio/2026-12-22-zero-to-one-peter-thiel.mp3",
-      "copyrightNotice": "Independent educational commentary and storytelling digest. Original work belongs to Peter Thiel.",
+          "copyrightNotice": "Independent book review & personal learning reflection. Original work and all credit belong to Peter Thiel.",
       "buyLinks": [
         {
           "label": "Buy on Bookshop.org",
@@ -38,7 +38,7 @@
           "title": "Horizontal Versus Vertical Progress",
           "estimatedSeconds": 110,
           "keyInsight": "Globalization is copying things that work, while technology is creating new things.",
-          "narrative": "Imagine standing at a crossroads in human history. Down one path lies globalization: taking something that works in one place, like a factory or a business model, and scaling it out to the rest of the world. Peter Thiel calls this horizontal progress, moving simply from one to $n$. It is essentially copying. If you take one typewriter and build one hundred, you have made horizontal progress. It is visible, it is loud, and in many ways, it feels like growth. But Thiel asks us to look down the other path. The second path is technology. This is vertical progress. This is moving from zero to one. This is taking a blank slate and creating something that has never existed before, like the very first typewriter, or better yet, the personal computer. In our daily lives, we are constantly seduced by the comfort of horizontal progress. It feels safer. It feels proven. We look at what is succeeding next door and we try to do it slightly faster, slightly cheaper, or with a slightly shinier coat of paint. But Thiel argues that copying existing models simply leads to fierce competition, a race to the bottom where profit margins evaporate and everyone ends up fighting over scraps. True creation, on the other hand, escapes competition entirely. It carves out a completely new domain of human capability. When you build from zero to one, you aren't just participating in an existing market; you are inventing an entirely new game. And in a world facing complex challenges, copying the past will never be enough to secure our future. We have to learn how to step into the unknown and build what has never been seen."
+          "narrative": "Imagine standing at a crossroads in human history. Down one path lies globalization: taking something that works in one place, like a factory or a business model, and scaling it out to the rest of the world. Peter Thiel calls this horizontal progress, moving simply from 1 to n. It is essentially copying. If you take one typewriter and build one hundred, you have made horizontal progress. It is visible, it is loud, and in many ways, it feels like growth. But Thiel asks us to look down the other path. The second path is technology. This is vertical progress. This is moving from zero to one. This is taking a blank slate and creating something that has never existed before, like the very first typewriter, or better yet, the personal computer. In our daily lives, we are constantly seduced by the comfort of horizontal progress. It feels safer. It feels proven. We look at what is succeeding next door and we try to do it slightly faster, slightly cheaper, or with a slightly shinier coat of paint. But Thiel argues that copying existing models simply leads to fierce competition, a race to the bottom where profit margins evaporate and everyone ends up fighting over scraps. True creation, on the other hand, escapes competition entirely. It carves out a completely new domain of human capability. When you build from zero to one, you aren't just participating in an existing market; you are inventing an entirely new game. And in a world facing complex challenges, copying the past will never be enough to secure our future. We have to learn how to step into the unknown and build what has never been seen."
         },
         {
           "id": "beat-2",
@@ -101,6 +101,15 @@
           "whyItWorks": "Uncovering non-consensus insights creates an immediate strategic moat that others cannot easily replicate."
         }
       ],
+      "whatILearned": {
+        "reviewVerdict": "Zero to One is one of the sharpest mental resets on startup strategy—not because every monopoly claim is flawless, but because it forces you to question why you are copying crowded markets instead of solving an overlooked problem deeply.",
+        "personalLessons": [
+          "I learned that competing harder in a crowded category usually shrinks margins for everyone, whereas building something genuinely distinct gives you breathing room to think long-term.",
+          "What stood out most to me is that distribution and sales are never optional add-ons—even a breakthrough product fails if nobody knows how to reach and trust it.",
+          "I am taking away the discipline of starting small enough to completely win one specific niche before trying to expand outward."
+        ],
+        "whoShouldRead": "Founders, builders, and curious professionals who want to move past generic hustle advice and sharpen how they evaluate startup ideas."
+      },
       "flashcards": [
         {
           "prompt": "What is the difference between horizontal and vertical progress?",

@@ -14,7 +14,7 @@ def ensure_dirs() -> None:
 
 
 def draw_app_icon(size: int, output_path: Path) -> None:
-    img = Image.new("RGB", (size, size), "#0D0F14")
+    img = Image.new("RGB", (size, size), "#0B0F14")
     draw = ImageDraw.Draw(img)
 
     # Subtle rounded border frame
@@ -22,17 +22,17 @@ def draw_app_icon(size: int, output_path: Path) -> None:
     draw.rounded_rectangle(
         [pad, pad, size - pad, size - pad],
         radius=int(size * 0.22),
-        fill="#151821",
-        outline="#2A2F3D",
+        fill="#121821",
+        outline="#1E2837",
         width=max(2, size // 96),
     )
 
-    # Acoustic / page-turn concentric arcs in warm amber
+    # Acoustic / page-turn concentric arcs in emerald-sage
     cx, cy = size // 2, size // 2
     for idx, radius_ratio in enumerate([0.31, 0.22, 0.13]):
         r = int(size * radius_ratio)
         stroke = max(3, int(size * (0.045 - idx * 0.008)))
-        color = "#E6843E" if idx == 0 else ("#F0A065" if idx == 1 else "#F4F0E8")
+        color = "#2BB686" if idx == 0 else ("#5CD1A7" if idx == 1 else "#F1F5F9")
         draw.arc(
             [cx - r, cy - r, cx + r, cy + r],
             start=210,
@@ -43,7 +43,7 @@ def draw_app_icon(size: int, output_path: Path) -> None:
 
     # Center bookmark spine dot
     dot_r = max(4, int(size * 0.045))
-    draw.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill="#E6843E")
+    draw.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill="#2BB686")
 
     img.save(output_path, format="PNG", optimize=True)
 
@@ -130,23 +130,23 @@ if __name__ == "__main__":
         "Meditations",
         "Marcus Aurelius",
         "Philosophy & Stoicism",
-        "#141824",
-        "#E6843E",
+        "#121821",
+        "#2BB686",
     )
     draw_book_cover(
         "psychology-of-money-morgan-housel",
         "The Psychology of Money",
         "Morgan Housel",
         "Psychology & Mindset",
-        "#171A1E",
-        "#E6843E",
+        "#101720",
+        "#2BB686",
     )
     draw_book_cover(
         "four-thousand-weeks-oliver-burkeman",
         "Four Thousand Weeks",
         "Oliver Burkeman",
         "Philosophy & Time",
-        "#16151C",
-        "#E6843E",
+        "#131922",
+        "#2BB686",
     )
     print("Generated icons and starter book covers.")

@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    theme: "cadence.theme.v1",
+    theme: "cadence.theme.v2",
     completed: "cadence.completed.v1",
     sparks: "cadence.sparks.v1",
     progress: "cadence.progress.v1",
@@ -23,6 +23,10 @@
     totalEstimatedSeconds: 0,
     speechElapsedSeconds: 0,
     speechTicker: null,
+    activeBlobUrl: null,
+    mp3Ready: false,
+    pendingSeekRatio: null,
+    seekGuardUntil: 0,
     audioCtx: null,
     analyser: null,
     freqData: null,
@@ -58,6 +62,9 @@
     takeawaysList: document.getElementById("takeaways-list"),
     applyList: document.getElementById("apply-list"),
     flashcardsGrid: document.getElementById("flashcards-grid"),
+    learnedVerdict: document.getElementById("learned-verdict"),
+    learnedLessonsList: document.getElementById("learned-lessons-list"),
+    learnedWho: document.getElementById("learned-who"),
     buyAuthorName: document.getElementById("buy-author-name"),
     bookCopyrightNotice: document.getElementById("book-copyright-notice"),
     buyLinksList: document.getElementById("buy-links-list"),
@@ -157,7 +164,7 @@
     document.documentElement.setAttribute("data-theme", resolved);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", resolved === "paper" ? "#F6F2E9" : "#0D0F14");
+      metaTheme.setAttribute("content", resolved === "paper" ? "#F8FAFC" : "#0B0F14");
     }
     dom.themeIconSun.classList.toggle("hidden", resolved === "paper");
     dom.themeIconMoon.classList.toggle("hidden", resolved !== "paper");
@@ -229,7 +236,7 @@
   }
 
   function getActiveBeatForTime(sec) {
-    const total = state.playbackMode === "mp3" && dom.audioEl.duration
+    const total = state.playbackMode === "mp3" && Number.isFinite(dom.audioEl.duration) && dom.audioEl.duration > 0
       ? dom.audioEl.duration
       : state.totalEstimatedSeconds;
     const ratio = total > 0 ? Math.min(0.9999, Math.max(0, sec / total)) : 0;
@@ -238,19 +245,70 @@
     return match ? match.index : Math.max(0, state.beatWindows.length - 1);
   }
 
+  async function loadMp3Source(book, relativeUrl) {
+    state.mp3Ready = false;
+    state.pendingSeekRatio = null;
+
+    if (state.activeBlobUrl) {
+      URL.revokeObjectURL(state.activeBlobUrl);
+      state.activeBlobUrl = null;
+    }
+
+    const savedPos = safeReadJSON(STORAGE_KEYS.progress, {})[book.id] || 0;
+
+    // Fetching MP3 as a local Blob URL guarantees instant +15s/-15s seeking and chapter jumps
+    // even on simple HTTP servers that do not support HTTP 206 byte-range requests.
+    try {
+      const response = await fetch(relativeUrl);
+      if (!response.ok) throw new Error("MP3 fetch failed");
+      const blob = await response.blob();
+      if (state.currentBook?.id !== book.id) return;
+      state.activeBlobUrl = URL.createObjectURL(blob);
+      dom.audioEl.src = state.activeBlobUrl;
+    } catch {
+      if (state.currentBook?.id !== book.id) return;
+      dom.audioEl.src = relativeUrl;
+    }
+
+    dom.audioEl.load();
+
+    dom.audioEl.addEventListener("loadedmetadata", () => {
+      if (state.currentBook?.id !== book.id) return;
+      state.mp3Ready = true;
+      const dur = dom.audioEl.duration;
+      if (Number.isFinite(dur) && dur > 0) {
+        if (state.pendingSeekRatio !== null) {
+          const target = Math.min(dur - 0.5, Math.max(0, state.pendingSeekRatio * dur));
+          dom.audioEl.currentTime = target;
+          state.pendingSeekRatio = null;
+          updateTimeUI(target, dur);
+        } else if (savedPos > 2 && savedPos < dur - 5) {
+          dom.audioEl.currentTime = savedPos;
+          updateTimeUI(savedPos, dur);
+          highlightActiveBeat(getActiveBeatForTime(savedPos), false);
+        } else {
+          updateTimeUI(0, dur);
+        }
+      }
+    }, { once: true });
+  }
+
   function renderBook(book) {
     stopPlayback();
     state.currentBook = book;
     state.activeBeatIndex = 0;
     state.speechElapsedSeconds = 0;
+    state.mp3Ready = false;
+    state.pendingSeekRatio = null;
     computeBeatWindows(book);
 
-    const hasMp3 = Boolean(sanitizeRelativeAsset(book.audioUrl || ""));
+    const sanitizedMp3 = sanitizeRelativeAsset(book.audioUrl || "");
+    const hasMp3 = Boolean(sanitizedMp3);
     state.playbackMode = hasMp3 ? "mp3" : "speech";
 
     dom.bookDate.textContent = book.date;
     dom.bookCategory.textContent = book.category;
-    dom.bookDuration.textContent = `${book.listenMinutes || 10} MIN LISTEN`;
+    dom.bookDuration.textContent = `${book.listenMinutes || 10} MIN REVIEW`;
     dom.bookTitle.textContent = book.title;
     dom.bookSubtitle.textContent = book.subtitle;
     dom.bookYear.textContent = book.publishedYear || "";
@@ -267,38 +325,33 @@
     dom.dockTitle.textContent = `${book.title} — ${book.author}`;
 
     if (hasMp3) {
-      dom.audioEl.src = sanitizeRelativeAsset(book.audioUrl);
       dom.audioModeBadge.textContent = "STUDIO MP3 · LOCK-SCREEN READY";
       dom.bgPlaybackHint.textContent = "Lock-screen & background audio active via Media Session.";
+      updateTimeUI(0, state.totalEstimatedSeconds);
+      loadMp3Source(book, sanitizedMp3);
     } else {
+      if (state.activeBlobUrl) {
+        URL.revokeObjectURL(state.activeBlobUrl);
+        state.activeBlobUrl = null;
+      }
       dom.audioEl.removeAttribute("src");
       dom.audioEl.load();
       dom.audioModeBadge.textContent = "INSTANT DEVICE VOICE · ADD MP3 FOR LOCK-SCREEN";
       dom.bgPlaybackHint.textContent = "Using built-in browser narrator. Daily GitHub build generates full MP3 for lock-screen playback.";
+      updateTimeUI(0, state.totalEstimatedSeconds);
     }
 
     renderArcRail(book);
     renderBeats(book);
     renderTakeawaysAndApply(book);
     renderFlashcards(book);
+    renderWhatILearned(book);
     renderBuyLinks(book);
 
     dom.audioDock.classList.remove("hidden");
     dom.loadingState.classList.add("hidden");
     dom.errorState.classList.add("hidden");
     dom.editionView.classList.remove("hidden");
-
-    const savedPos = safeReadJSON(STORAGE_KEYS.progress, {})[book.id] || 0;
-    if (hasMp3 && savedPos > 0) {
-      dom.audioEl.addEventListener("loadedmetadata", () => {
-        if (savedPos < dom.audioEl.duration - 5) {
-          dom.audioEl.currentTime = savedPos;
-          updateTimeUI(savedPos, dom.audioEl.duration);
-        }
-      }, { once: true });
-    } else {
-      updateTimeUI(0, state.totalEstimatedSeconds);
-    }
 
     updateMediaSessionMetadata(book);
     highlightActiveBeat(0, false);
@@ -454,9 +507,37 @@
     });
   }
 
+  function renderWhatILearned(book) {
+    const review = book.whatILearned || {};
+    const fallbackLessons = (book.takeaways || []).slice(0, 3).map(
+      (t) => `${t.title}: ${t.explanation}`
+    );
+
+    dom.learnedVerdict.textContent =
+      review.reviewVerdict ||
+      `My honest takeaway after reading ${book.title} by ${book.author}: ${book.coreThesis}`;
+
+    const lessons = Array.isArray(review.personalLessons) && review.personalLessons.length
+      ? review.personalLessons
+      : fallbackLessons;
+
+    dom.learnedLessonsList.replaceChildren();
+    lessons.forEach((line) => {
+      const li = document.createElement("li");
+      li.textContent = line;
+      dom.learnedLessonsList.appendChild(li);
+    });
+
+    dom.learnedWho.textContent =
+      review.whoShouldRead ||
+      `Recommended if you want to explore ${book.category} directly in ${book.author}'s full voice, examples, and case studies.`;
+  }
+
   function renderBuyLinks(book) {
     dom.buyAuthorName.textContent = book.author;
-    dom.bookCopyrightNotice.textContent = book.copyrightNotice || "";
+    dom.bookCopyrightNotice.textContent =
+      book.copyrightNotice ||
+      `Independent book review & personal learning reflection. All original ideas and credit belong to ${book.author}.`;
     dom.buyLinksList.replaceChildren();
 
     (book.buyLinks || []).forEach((link) => {
@@ -544,7 +625,7 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#E6843E";
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2BB686";
     const bars = 36;
     const gap = w / bars;
     ctx.fillStyle = accent;
@@ -576,7 +657,7 @@
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#E6843E";
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#2BB686";
       const bars = 36;
       const gap = w / bars;
 
@@ -616,7 +697,7 @@
     if (index >= beats.length) {
       stopPlayback();
       markBookCompleted(state.currentBook.id);
-      showToast("Finished today's story!");
+      showToast("Finished today's book review!");
       return;
     }
 
@@ -663,7 +744,6 @@
       }
       dom.audioEl.playbackRate = SPEEDS[state.speedIndex];
       dom.audioEl.play().catch(() => {
-        // Fallback to speech if audio fails to load
         state.playbackMode = "speech";
         speakBeat(state.activeBeatIndex);
       });
@@ -702,21 +782,37 @@
     }
   }
 
+  function applyMp3SeekRatio(ratio) {
+    const clampedRatio = Math.min(0.995, Math.max(0, ratio));
+    const dur = dom.audioEl.duration;
+    if (Number.isFinite(dur) && dur > 0) {
+      const targetTime = clampedRatio * dur;
+      state.seekGuardUntil = Date.now() + 450;
+      dom.audioEl.currentTime = targetTime;
+      updateTimeUI(targetTime, dur);
+      return true;
+    }
+    state.pendingSeekRatio = clampedRatio;
+    return false;
+  }
+
   function jumpToBeat(index, autoplay) {
     if (!state.currentBook) return;
     const clamped = Math.max(0, Math.min(state.currentBook.beats.length - 1, index));
     const win = state.beatWindows[clamped];
+    const ratio = state.totalEstimatedSeconds > 0 ? win.start / state.totalEstimatedSeconds : 0;
 
-    if (state.playbackMode === "mp3" && dom.audioEl.duration) {
-      const targetTime = (win.start / state.totalEstimatedSeconds) * dom.audioEl.duration;
-      dom.audioEl.currentTime = targetTime;
-      updateTimeUI(targetTime, dom.audioEl.duration);
+    if (state.playbackMode === "mp3") {
+      const applied = applyMp3SeekRatio(ratio);
+      if (!applied) {
+        updateTimeUI(win.start, state.totalEstimatedSeconds);
+      }
     } else {
       state.speechElapsedSeconds = win.start;
       updateTimeUI(win.start, state.totalEstimatedSeconds);
     }
 
-    highlightActiveBeat(clamped, true);
+    highlightActiveBeat(clamped, autoplay);
     if (autoplay) {
       if (state.playbackMode === "speech") {
         state.isPlaying = true;
@@ -731,12 +827,21 @@
 
   function seekRelative(deltaSec) {
     if (!state.currentBook) return;
-    if (state.playbackMode === "mp3" && dom.audioEl.duration) {
-      const next = Math.max(0, Math.min(dom.audioEl.duration, dom.audioEl.currentTime + deltaSec));
+    if (state.playbackMode === "mp3") {
+      const dur = dom.audioEl.duration;
+      if (!Number.isFinite(dur) || dur <= 0) {
+        showToast("Audio still loading, one second...");
+        return;
+      }
+      const next = Math.max(0, Math.min(dur - 0.5, dom.audioEl.currentTime + deltaSec));
+      state.seekGuardUntil = Date.now() + 450;
       dom.audioEl.currentTime = next;
+      updateTimeUI(next, dur);
       const beatIdx = getActiveBeatForTime(next);
-      if (beatIdx !== state.activeBeatIndex) highlightActiveBeat(beatIdx, true);
-      updateTimeUI(next, dom.audioEl.duration);
+      if (beatIdx !== state.activeBeatIndex) {
+        highlightActiveBeat(beatIdx, true);
+      }
+      updateMediaSessionState(state.isPlaying ? "playing" : "paused");
     } else {
       const nextBeat = deltaSec > 0 ? state.activeBeatIndex + 1 : state.activeBeatIndex - 1;
       jumpToBeat(nextBeat, state.isPlaying);
@@ -762,7 +867,7 @@
     navigator.mediaSession.metadata = new MediaMetadata({
       title: book.title,
       artist: book.author,
-      album: `Cadence Daily · ${book.category}`,
+      album: `Cadence Review · ${book.category}`,
       artwork: [{ src: cover, sizes: "512x512", type: "image/png" }]
     });
 
@@ -774,8 +879,9 @@
       ["previoustrack", () => jumpToBeat(state.activeBeatIndex - 1, state.isPlaying)],
       ["nexttrack", () => jumpToBeat(state.activeBeatIndex + 1, state.isPlaying)],
       ["seekto", (details) => {
-        if (state.playbackMode === "mp3" && typeof details.seekTime === "number") {
-          dom.audioEl.currentTime = details.seekTime;
+        if (state.playbackMode === "mp3" && typeof details.seekTime === "number" && Number.isFinite(dom.audioEl.duration)) {
+          state.seekGuardUntil = Date.now() + 450;
+          dom.audioEl.currentTime = Math.min(dom.audioEl.duration - 0.5, Math.max(0, details.seekTime));
         }
       }]
     ];
@@ -792,7 +898,12 @@
   function updateMediaSessionState(playbackState) {
     if (!("mediaSession" in navigator)) return;
     navigator.mediaSession.playbackState = playbackState;
-    if (state.playbackMode === "mp3" && dom.audioEl.duration && "setPositionState" in navigator.mediaSession) {
+    if (
+      state.playbackMode === "mp3" &&
+      Number.isFinite(dom.audioEl.duration) &&
+      dom.audioEl.duration > 0 &&
+      "setPositionState" in navigator.mediaSession
+    ) {
       try {
         navigator.mediaSession.setPositionState({
           duration: dom.audioEl.duration,
@@ -1010,11 +1121,11 @@
     dom.seekSlider.addEventListener("input", (e) => {
       if (!state.currentBook) return;
       const pct = Number(e.target.value) / 100;
-      if (state.playbackMode === "mp3" && dom.audioEl.duration) {
-        const t = pct * dom.audioEl.duration;
-        dom.audioEl.currentTime = t;
-        updateTimeUI(t, dom.audioEl.duration);
-        highlightActiveBeat(getActiveBeatForTime(t), false);
+      if (state.playbackMode === "mp3") {
+        applyMp3SeekRatio(pct);
+        if (Number.isFinite(dom.audioEl.duration)) {
+          highlightActiveBeat(getActiveBeatForTime(pct * dom.audioEl.duration), false);
+        }
       } else {
         const targetBeat = Math.min(state.currentBook.beats.length - 1, Math.floor(pct * state.currentBook.beats.length));
         jumpToBeat(targetBeat, state.isPlaying);
@@ -1023,8 +1134,11 @@
 
     dom.audioEl.addEventListener("timeupdate", () => {
       if (state.playbackMode !== "mp3" || !state.currentBook) return;
+      if (Date.now() < state.seekGuardUntil) return;
       const cur = dom.audioEl.currentTime || 0;
-      const dur = dom.audioEl.duration || state.totalEstimatedSeconds;
+      const dur = Number.isFinite(dom.audioEl.duration) && dom.audioEl.duration > 0
+        ? dom.audioEl.duration
+        : state.totalEstimatedSeconds;
       updateTimeUI(cur, dur);
       const beatIdx = getActiveBeatForTime(cur);
       if (beatIdx !== state.activeBeatIndex) {
@@ -1041,7 +1155,7 @@
     dom.audioEl.addEventListener("ended", () => {
       if (state.currentBook) markBookCompleted(state.currentBook.id);
       pausePlayback();
-      showToast("Finished today's story!");
+      showToast("Finished today's book review!");
     });
 
     dom.themeToggleBtn.addEventListener("click", () => {
@@ -1095,7 +1209,6 @@
       });
     });
 
-    // Subtle 3D tilt on cover stage (respects reduced motion)
     if (!state.reducedMotion) {
       dom.coverTiltCard.addEventListener("pointermove", (e) => {
         const rect = dom.coverTiltCard.getBoundingClientRect();
