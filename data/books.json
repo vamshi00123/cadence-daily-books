@@ -2,8 +2,8 @@
   "generatedAt": "2026-12-22T05:30:00+05:30",
   "books": [
     {
-      "id": "2026-12-22-meditations",
-      "date": "2026-12-22",
+      "id": "2026-12-21-meditations",
+      "date": "2026-12-21",
       "slug": "meditations-marcus-aurelius",
       "title": "Meditations",
       "subtitle": "The private midnight journal of a Roman Emperor trying to stay sane, kind, and grounded",
@@ -128,8 +128,8 @@
       ]
     },
     {
-      "id": "2026-12-21-psychology-of-money",
-      "date": "2026-12-21",
+      "id": "2026-12-20-psychology-of-money",
+      "date": "2026-12-20",
       "slug": "psychology-of-money-morgan-housel",
       "title": "The Psychology of Money",
       "subtitle": "Timeless lessons on wealth, greed, and why behavior beats spreadsheets",
@@ -234,8 +234,8 @@
       ]
     },
     {
-      "id": "2026-12-20-four-thousand-weeks",
-      "date": "2026-12-20",
+      "id": "2026-12-19-four-thousand-weeks",
+      "date": "2026-12-19",
       "slug": "four-thousand-weeks-oliver-burkeman",
       "title": "Four Thousand Weeks",
       "subtitle": "Time management for mortals—why clearing your inbox will never make you free",
