@@ -1,6 +1,6 @@
 {
-  "name": "Cadence — Daily Book Review & Audio Digest",
-  "short_name": "Cadence",
+  "name": "VK Summery — Daily Book Review & Audio",
+  "short_name": "VK Summery",
   "description": "One curated book review and personal learning digest every day, with lock-screen audio and zero tracking.",
   "start_url": "./",
   "scope": "./",

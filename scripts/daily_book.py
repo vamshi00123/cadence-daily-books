@@ -370,7 +370,7 @@ Rules:
 
 def build_spoken_script(book: dict[str, Any]) -> str:
     parts = [
-        f"Welcome to Cadence Daily Book Review. Today I am reviewing and sharing what I learned from {book['title']}, by {book['author']}.",
+        f"Welcome to VK Summery Daily Book Review. Today I am reviewing and sharing what I learned from {book['title']}, by {book['author']}.",
         book.get("authorShoutout", ""),
         book.get("hook", ""),
         f"Here is the central idea. {book.get('coreThesis', '')}",

@@ -867,7 +867,7 @@
     navigator.mediaSession.metadata = new MediaMetadata({
       title: book.title,
       artist: book.author,
-      album: `Cadence Review · ${book.category}`,
+      album: `VK Summery · ${book.category}`,
       artwork: [{ src: cover, sizes: "512x512", type: "image/png" }]
     });
 
