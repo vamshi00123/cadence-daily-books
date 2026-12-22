@@ -1,0 +1,23 @@
+# Secrets & local environment (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+models/piper/*.onnx
+models/piper/*.onnx.json
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp
+*.bak

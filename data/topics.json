@@ -1,0 +1,30 @@
+{
+  "scheduleName": "Cadence Daily — Business, Psychology, Money & Startups",
+  "weeklyRotation": {
+    "0": { "genre": "Business & Strategy", "queries": ["business strategy", "competitive advantage", "company building", "management"] },
+    "1": { "genre": "Psychology & Behavior", "queries": ["cognitive psychology", "behavioral psychology", "human behavior", "persuasion", "habits"] },
+    "2": { "genre": "Money & Wealth", "queries": ["personal finance", "investing psychology", "wealth building", "capital allocation"] },
+    "3": { "genre": "Startups & Founders", "queries": ["startup founders", "entrepreneurship", "venture capital", "product building"] },
+    "4": { "genre": "Decision Making & Mindset", "queries": ["decision making", "mental models", "behavioral economics", "negotiation"] },
+    "5": { "genre": "Money & Markets", "queries": ["financial history", "value investing", "economics", "money"] },
+    "6": { "genre": "Startup Craft & Growth", "queries": ["zero to one", "bootstrapping", "product design", "founder stories"] }
+  },
+  "curatedSeedQueue": [
+    { "title": "Zero to One", "author": "Peter Thiel", "category": "Startups & Founders" },
+    { "title": "The Hard Thing About Hard Things", "author": "Ben Horowitz", "category": "Startups & Founders" },
+    { "title": "Thinking, Fast and Slow", "author": "Daniel Kahneman", "category": "Psychology & Behavior" },
+    { "title": "Good Strategy Bad Strategy", "author": "Richard Rumelt", "category": "Business & Strategy" },
+    { "title": "The Almanack of Naval Ravikant", "author": "Eric Jorgenson", "category": "Money & Wealth" },
+    { "title": "Influence", "author": "Robert B. Cialdini", "category": "Psychology & Behavior" },
+    { "title": "The Lean Startup", "author": "Eric Ries", "category": "Startups & Founders" },
+    { "title": "The Intelligent Investor", "author": "Benjamin Graham", "category": "Money & Markets" },
+    { "title": "Shoe Dog", "author": "Phil Knight", "category": "Business & Strategy" },
+    { "title": "Atomic Habits", "author": "James Clear", "category": "Psychology & Behavior" },
+    { "title": "The Mom Test", "author": "Rob Fitzpatrick", "category": "Startups & Founders" },
+    { "title": "Fooled by Randomness", "author": "Nassim Nicholas Taleb", "category": "Money & Markets" },
+    { "title": "7 Powers", "author": "Hamilton Helmer", "category": "Business & Strategy" },
+    { "title": "Predictably Irrational", "author": "Dan Ariely", "category": "Decision Making & Mindset" },
+    { "title": "The Millionaire Next Door", "author": "Thomas J. Stanley", "category": "Money & Wealth" },
+    { "title": "Founders at Work", "author": "Jessica Livingston", "category": "Startups & Founders" }
+  ]
+}

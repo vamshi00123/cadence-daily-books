@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0D0F14">
+  <meta name="description" content="Cadence — One book distilled into an immersive daily audio story, key takeaways, and practical lessons. Private, ad-free, zero tracking.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cadence — Daily Book Audio Sanctuary</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to today's book</a>
+
+  <header class="top-bar" role="banner">
+    <div class="top-bar-inner">
+      <a href="#top" class="brand" id="brand-home" aria-label="Cadence home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+            <path d="M9 10a3 3 0 0 1 6 0" />
+            <circle cx="12" cy="10" r="0.8" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Cadence</span>
+          <span class="brand-sub">One Book · Every Morning</span>
+        </span>
+      </a>
+
+      <nav class="top-actions" aria-label="Primary actions">
+        <div class="streak-pill" id="streak-pill" title="Completed listening days">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+          </svg>
+          <span id="streak-count">0 day streak</span>
+        </div>
+
+        <button type="button" class="icon-btn" id="open-sparks-btn" aria-label="Open saved sparks">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+          </svg>
+          <span class="btn-label">Sparks</span>
+          <span class="count-badge" id="sparks-count">0</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="open-archive-btn" aria-label="Browse past books">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="5" x="2" y="3" rx="1" />
+            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+            <path d="M10 12h4" />
+          </svg>
+          <span class="btn-label">Library</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="open-privacy-btn" aria-label="Privacy and security information">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Switch reading theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- Loading State -->
+    <section id="loading-state" class="state-panel" aria-live="polite">
+      <div class="skeleton-hero">
+        <div class="skeleton-block skeleton-title"></div>
+        <div class="skeleton-block skeleton-sub"></div>
+        <div class="skeleton-block skeleton-body"></div>
+      </div>
+    </section>
+
+    <!-- Error State -->
+    <section id="error-state" class="state-panel hidden" role="alert">
+      <h2>Could not load today's edition</h2>
+      <p id="error-message">Please check your local server or refresh the page.</p>
+      <button type="button" class="primary-btn" id="retry-load-btn">Try Again</button>
+    </section>
+
+    <!-- Book Edition View -->
+    <article id="edition-view" class="hidden">
+      <!-- Asymmetric Editorial Hero -->
+      <section class="hero-stage" aria-label="Today's book overview">
+        <div class="hero-content">
+          <div class="edition-meta-row">
+            <span class="edition-date mono" id="book-date"></span>
+            <span class="meta-dot" aria-hidden="true"></span>
+            <span class="edition-category" id="book-category"></span>
+            <span class="meta-dot" aria-hidden="true"></span>
+            <span class="edition-duration mono" id="book-duration"></span>
+          </div>
+
+          <h1 class="book-title" id="book-title"></h1>
+          <p class="book-subtitle" id="book-subtitle"></p>
+
+          <!-- Prominent Author Shout-Out -->
+          <div class="author-credit-card" aria-label="Author credit">
+            <div class="author-credit-header">
+              <span class="author-label mono">ORIGINAL AUTHOR SHOUT-OUT</span>
+              <span class="author-year mono" id="book-year"></span>
+            </div>
+            <p class="author-name-line">
+              By <strong id="book-author"></strong>
+            </p>
+            <p class="author-shoutout" id="book-author-shoutout"></p>
+          </div>
+
+          <!-- Hook Statement -->
+          <blockquote class="story-hook" id="book-hook"></blockquote>
+
+          <!-- Primary Controls + Direct Buy Link -->
+          <div class="hero-cta-row">
+            <button type="button" class="primary-btn play-hero-btn" id="hero-play-btn">
+              <svg class="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.14v14l11-7-11-7z" />
+              </svg>
+              <svg class="icon-pause hidden" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+              <span id="hero-play-label">Listen to Today's Story</span>
+            </button>
+
+            <a href="#buy-section" class="secondary-btn" id="hero-buy-jump">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <span>Buy Original Book</span>
+            </a>
+
+            <button type="button" class="ghost-btn" id="mark-complete-btn" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              <span id="mark-complete-label">Mark Listened</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tactile Visual Stage (Engaging While Looking at Mobile) -->
+        <aside class="visual-stage" aria-label="Interactive audio stage">
+          <div class="cover-frame" id="cover-tilt-card">
+            <img id="book-cover" class="book-cover-img" src="" alt="" width="300" height="430" loading="eager">
+            <div class="audio-mode-pill mono" id="audio-mode-badge"></div>
+          </div>
+
+          <div class="visualizer-panel">
+            <div class="visualizer-header">
+              <span class="mono vis-label" id="vis-status">READY TO LISTEN</span>
+              <span class="mono vis-beat" id="vis-beat-label">BEAT 01</span>
+            </div>
+            <canvas id="visualizer-canvas" width="420" height="92" aria-hidden="true"></canvas>
+            <div class="lockscreen-note">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span id="background-playback-hint">Lock-screen &amp; background playback supported when MP3 audio is attached</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Story Arc Stepper (Interactive Timeline) -->
+      <section class="arc-section" aria-label="Story timeline">
+        <div class="section-header-row">
+          <div>
+            <span class="eyebrow mono">THE NARRATIVE ARC</span>
+            <h2 class="section-title">Tap any chapter beat to jump in</h2>
+          </div>
+          <label class="toggle-chip" for="auto-follow-toggle">
+            <input type="checkbox" id="auto-follow-toggle" checked>
+            <span>Auto-follow audio</span>
+          </label>
+        </div>
+        <div class="arc-rail" id="arc-rail" role="list"></div>
+      </section>
+
+      <!-- Core Thesis Callout -->
+      <section class="thesis-band" aria-label="Core thesis">
+        <span class="eyebrow mono">THE BIG IDEA IN ONE BREATH</span>
+        <p class="thesis-text" id="book-thesis"></p>
+      </section>
+
+      <!-- Synced Interactive Narrative Beats -->
+      <section class="beats-section" aria-label="Detailed story summary">
+        <div id="beats-list" class="beats-list"></div>
+      </section>
+
+      <!-- Asymmetric 2-Column Insights: Takeaways & Actionable Habits -->
+      <section class="insights-grid" aria-label="Key takeaways and daily practice">
+        <div class="insights-col">
+          <span class="eyebrow mono">MENTAL MODELS</span>
+          <h2 class="section-title">Key Takeaways</h2>
+          <div id="takeaways-list" class="takeaways-list"></div>
+        </div>
+
+        <div class="insights-col">
+          <span class="eyebrow mono">LEARN &amp; APPLY TODAY</span>
+          <h2 class="section-title">Experiments to Try</h2>
+          <div id="apply-list" class="apply-list"></div>
+        </div>
+      </section>
+
+      <!-- Interactive 1-Minute Recall Flashcards -->
+      <section class="recall-section" aria-label="Interactive recall flashcards">
+        <div class="section-header-row">
+          <div>
+            <span class="eyebrow mono">RETENTION CHECK</span>
+            <h2 class="section-title">Flip to test what stuck</h2>
+          </div>
+          <span class="mono recall-hint">Tap a card to reveal</span>
+        </div>
+        <div id="flashcards-grid" class="flashcards-grid"></div>
+      </section>
+
+      <!-- Copyright Attribution & Direct Buy Links -->
+      <section id="buy-section" class="buy-section" aria-label="Support the author">
+        <div class="buy-card">
+          <div class="buy-copy">
+            <span class="eyebrow mono">SUPPORT THE ORIGINAL WORK</span>
+            <h2 class="section-title">Read the complete book by <span id="buy-author-name"></span></h2>
+            <p class="copyright-notice" id="book-copyright-notice"></p>
+          </div>
+          <div class="buy-links-row" id="buy-links-list"></div>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <!-- Persistent Docked Audio Bar (Safe-area aware for mobile listening) -->
+  <footer class="audio-dock hidden" id="audio-dock" role="region" aria-label="Audio player controls">
+    <audio id="audio-element" preload="metadata" crossorigin="anonymous"></audio>
+
+    <div class="dock-progress-wrap">
+      <input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek audio position">
+    </div>
+
+    <div class="dock-inner">
+      <div class="dock-track-info">
+        <img id="dock-cover" class="dock-thumb" src="" alt="" width="44" height="44">
+        <div class="dock-titles">
+          <span class="dock-book-title" id="dock-title"></span>
+          <span class="dock-beat-now mono" id="dock-beat-now"></span>
+        </div>
+      </div>
+
+      <div class="dock-controls">
+        <button type="button" class="ctrl-btn" id="skip-back-btn" aria-label="Rewind 15 seconds">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span class="skip-sec mono">15</span>
+        </button>
+
+        <button type="button" class="ctrl-play-btn" id="dock-play-btn" aria-label="Play or pause">
+          <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7z" />
+          </svg>
+          <svg class="icon-pause hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        </button>
+
+        <button type="button" class="ctrl-btn" id="skip-fwd-btn" aria-label="Forward 15 seconds">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+          <span class="skip-sec mono">15</span>
+        </button>
+      </div>
+
+      <div class="dock-utilities">
+        <span class="time-readout mono" id="time-readout">0:00 / 0:00</span>
+        <button type="button" class="pill-btn mono" id="speed-btn" aria-label="Playback speed">1.0x</button>
+        <button type="button" class="pill-btn" id="save-current-spark-btn" aria-label="Save current insight to sparks">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+          </svg>
+          <span>Spark</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Library / Past Editions Dialog -->
+  <dialog id="archive-dialog" class="modal-dialog" aria-labelledby="archive-dialog-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono">DAILY ARCHIVE</span>
+        <h2 id="archive-dialog-title">Past &amp; Today's Books</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close-dialog="archive-dialog" aria-label="Close library">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="modal-search-wrap">
+      <label class="sr-only" for="archive-search-input">Search books</label>
+      <input type="search" id="archive-search-input" class="search-input" placeholder="Search title, author, or topic...">
+    </div>
+    <div id="archive-list" class="archive-list"></div>
+  </dialog>
+
+  <!-- Saved Sparks Dialog -->
+  <dialog id="sparks-dialog" class="modal-dialog" aria-labelledby="sparks-dialog-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono">PRIVATE NOTEBOOK (STORED LOCALLY)</span>
+        <h2 id="sparks-dialog-title">Your Saved Sparks</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close-dialog="sparks-dialog" aria-label="Close sparks">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div id="sparks-list" class="sparks-list"></div>
+  </dialog>
+
+  <!-- Privacy & Security Dialog -->
+  <dialog id="privacy-dialog" class="modal-dialog" aria-labelledby="privacy-dialog-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono">SECURITY &amp; ZERO-LEAK GUARANTEE</span>
+        <h2 id="privacy-dialog-title">Privacy &amp; Architecture</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close-dialog="privacy-dialog" aria-label="Close privacy info">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="privacy-body">
+      <ul class="privacy-points">
+        <li><strong>No API Keys in Browser:</strong> AI summarization runs exclusively in an isolated backend workflow using encrypted secrets. Nothing sensitive exists in frontend code.</li>
+        <li><strong>Zero Trackers or Cookies:</strong> No analytics, no ads, no third-party font or image CDNs logging your IP address.</li>
+        <li><strong>100% Local Personal State:</strong> Your listening streak, playback position, and saved sparks stay strictly inside your browser's local storage.</li>
+        <li><strong>Author Respect:</strong> Every edition credits the original author and provides direct links to buy the full book.</li>
+      </ul>
+      <div class="privacy-actions">
+        <button type="button" class="danger-btn" id="clear-local-data-btn">Erase All My Local History &amp; Sparks</button>
+        <span class="mono status-msg" id="privacy-status-msg" aria-live="polite"></span>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

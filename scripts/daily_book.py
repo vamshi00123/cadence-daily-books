@@ -1,0 +1,428 @@
+"""
+Daily automated book discovery, storytelling summary generation (Gemini API),
+local cover caching, and neural MP3 audio synthesis (Piper TTS + ffmpeg).
+
+Security:
+- Reads GEMINI_API_KEY strictly from environment or gitignored .env file.
+- Passes API key via x-goog-api-key header (never in URL query parameters).
+- Never prints or logs secret values.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+BOOKS_FILE = DATA_DIR / "books.json"
+TODAY_FILE = DATA_DIR / "today.json"
+TOPICS_FILE = DATA_DIR / "topics.json"
+COVERS_DIR = ROOT / "assets" / "covers"
+AUDIO_DIR = ROOT / "assets" / "audio"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from generate_assets import draw_book_cover  # noqa: E402
+
+
+def load_local_env() -> None:
+    env_path = ROOT / ".env"
+    if not env_path.exists():
+        return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+def slugify(text: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
+    return cleaned[:64] or "daily-book"
+
+
+def http_get_json(url: str, timeout: int = 20) -> dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "CadenceDailyBookBot/1.0 (+https://github.com)"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def normalize_book_key(title: str, author: str) -> str:
+    t = re.sub(r"[^a-z0-9]", "", title.lower())
+    a = re.sub(r"[^a-z0-9]", "", author.lower())
+    return f"{t}::{a}"
+
+
+def load_books_store() -> dict[str, Any]:
+    if BOOKS_FILE.exists():
+        return json.loads(BOOKS_FILE.read_text(encoding="utf-8"))
+    return {"generatedAt": "", "books": []}
+
+
+def pick_todays_book(existing_keys: set[str], today_date: dt.date) -> dict[str, Any]:
+    topics = json.loads(TOPICS_FILE.read_text(encoding="utf-8"))
+    weekday = str(today_date.weekday())
+    rotation = topics.get("weeklyRotation", {}).get(weekday, {})
+    genre = rotation.get("genre", "Philosophy & Ideas")
+    queries = rotation.get("queries", ["nonfiction bestsellers"])
+    query = queries[today_date.timetuple().tm_yday % len(queries)]
+
+    # 1. Try Open Library search first for rich metadata & fresh discovery
+    try:
+        encoded = urllib.parse.quote_plus(query)
+        url = (
+            f"https://openlibrary.org/search.json?q={encoded}"
+            "&language=eng&sort=rating&limit=25"
+        )
+        data = http_get_json(url)
+        for doc in data.get("docs", []):
+            title = (doc.get("title") or "").strip()
+            authors = doc.get("author_name") or []
+            author = (authors[0] if authors else "").strip()
+            editions = int(doc.get("edition_count") or 0)
+            if not title or not author or editions < 4:
+                continue
+            if normalize_book_key(title, author) in existing_keys:
+                continue
+            return {
+                "title": title,
+                "author": author,
+                "category": genre,
+                "publishedYear": str(doc.get("first_publish_year") or ""),
+                "coverId": doc.get("cover_i"),
+                "workKey": doc.get("key") or "",
+                "isbn": (doc.get("isbn") or [""])[0],
+            }
+    except Exception as exc:
+        print(f"Open Library search fallback triggered: {type(exc).__name__}")
+
+    # 2. Fallback to curated seed queue
+    for candidate in topics.get("curatedSeedQueue", []):
+        if normalize_book_key(candidate["title"], candidate["author"]) not in existing_keys:
+            return {
+                "title": candidate["title"],
+                "author": candidate["author"],
+                "category": candidate.get("category", genre),
+                "publishedYear": "",
+                "coverId": None,
+                "workKey": "",
+                "isbn": "",
+            }
+
+    raise RuntimeError("No unread candidate books found in Open Library or seed queue.")
+
+
+def fetch_wikipedia_context(title: str, author: str) -> str:
+    try:
+        q = urllib.parse.quote(f"{title} ({author}) book".replace(" ", "_"))
+        data = http_get_json(f"https://en.wikipedia.org/api/rest_v1/page/summary/{q}", timeout=10)
+        if data.get("extract"):
+            return str(data["extract"])[:1200]
+    except Exception:
+        pass
+    try:
+        q = urllib.parse.quote(title.replace(" ", "_"))
+        data = http_get_json(f"https://en.wikipedia.org/api/rest_v1/page/summary/{q}", timeout=10)
+        if data.get("extract"):
+            return str(data["extract"])[:1200]
+    except Exception:
+        pass
+    return ""
+
+
+def cache_book_cover(slug: str, meta: dict[str, Any]) -> str:
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
+    cover_id = meta.get("coverId")
+    if cover_id:
+        jpg_path = COVERS_DIR / f"{slug}.jpg"
+        try:
+            url = f"https://covers.openlibrary.org/b/id/{int(cover_id)}-L.jpg"
+            req = urllib.request.Request(url, headers={"User-Agent": "CadenceDailyBookBot/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                img_bytes = resp.read()
+            if len(img_bytes) > 4000:
+                jpg_path.write_bytes(img_bytes)
+                return f"assets/covers/{slug}.jpg"
+        except Exception:
+            pass
+
+    draw_book_cover(
+        slug=slug,
+        title=meta["title"],
+        author=meta["author"],
+        category=meta["category"],
+        bg_hex="#141824",
+        accent_hex="#E6843E",
+    )
+    return f"assets/covers/{slug}.png"
+
+
+def build_buy_links(meta: dict[str, Any]) -> list[dict[str, str]]:
+    query = urllib.parse.quote_plus(f"{meta['title']} {meta['author']}")
+    links = [
+        {
+            "label": "Buy on Bookshop.org",
+            "url": f"https://bookshop.org/beta-search?keywords={query}",
+        },
+        {
+            "label": "Find on Amazon",
+            "url": f"https://www.amazon.com/s?k={query}",
+        },
+    ]
+    work_key = meta.get("workKey") or ""
+    if work_key.startswith("/works/"):
+        links.append(
+            {
+                "label": "View on Open Library",
+                "url": f"https://openlibrary.org{work_key}",
+            }
+        )
+    return links
+
+
+def generate_summary_with_gemini(meta: dict[str, Any], wiki_context: str) -> dict[str, Any]:
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY environment variable is missing.")
+
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+    prompt = f"""
+You are a master audio-storyteller and book curator writing for a minimalist daily listening app.
+Create a deeply engaging, accurate, story-driven audio breakdown of the book:
+Title: {meta['title']}
+Author: {meta['author']}
+Category: {meta['category']}
+Context: {wiki_context or 'Use verified literary knowledge of this well-known book.'}
+
+Rules:
+1. Hook the listener in the first two sentences with a vivid story, paradox, or human dilemma.
+2. Write in warm, natural spoken English (like an unforgettable podcast narrator)—easy to understand, never robotic, zero emojis.
+3. Give a respectful shout-out to the author ({meta['author']}) and make clear readers should buy the full book.
+4. Provide 6 rich narrative beats (~220-280 words per beat so the total audio runs ~10-12 minutes).
+5. Return ONLY valid JSON matching this exact schema:
+{{
+  "subtitle": "concise intriguing 1-line subtitle",
+  "authorShoutout": "2-sentence warm tribute to {meta['author']} and why owning the full book matters",
+  "hook": "2-sentence gripping narrative opener",
+  "coreThesis": "1 crisp paragraph stating the central thesis",
+  "beats": [
+    {{
+      "id": "beat-1",
+      "phaseLabel": "01 · THE HOOK",
+      "title": "engaging beat title",
+      "estimatedSeconds": 110,
+      "keyInsight": "1 punchy takeaway sentence",
+      "narrative": "220-280 words of captivating spoken storytelling"
+    }}
+  ],
+  "takeaways": [
+    {{ "title": "Mental Model Name", "explanation": "clear 2-sentence explanation" }}
+  ],
+  "learnAndApply": [
+    {{ "action": "Concrete habit to try today", "whyItWorks": "1-2 sentence explanation" }}
+  ],
+  "flashcards": [
+    {{ "prompt": "Thought-provoking question", "answer": "Crisp memorable answer" }}
+  ]
+}}
+"""
+
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.7,
+            "responseMimeType": "application/json",
+        },
+    }
+
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        raise RuntimeError(f"Gemini API returned HTTP {err.code}.") from None
+
+    text_out = raw["candidates"][0]["content"]["parts"][0]["text"]
+    parsed = json.loads(text_out)
+    if not isinstance(parsed.get("beats"), list) or len(parsed["beats"]) < 3:
+        raise RuntimeError("Gemini response missing required story beats.")
+    return parsed
+
+
+def build_spoken_script(book: dict[str, Any]) -> str:
+    parts = [
+        f"Welcome to Cadence Daily. Today's book is {book['title']}, by {book['author']}.",
+        book.get("authorShoutout", ""),
+        book.get("hook", ""),
+        f"Here is the big idea. {book.get('coreThesis', '')}",
+    ]
+    for beat in book.get("beats", []):
+        parts.append(f"{beat['title']}. {beat['narrative']} Key spark: {beat['keyInsight']}")
+    parts.append("Here are your practical takeaways to apply today.")
+    for item in book.get("learnAndApply", []):
+        parts.append(f"{item['action']}. {item['whyItWorks']}")
+    parts.append(
+        f"That wraps up today's story inspired by {book['title']} by {book['author']}. "
+        "If these ideas resonated with you, tap the buy link in the app to support the author and read the full book."
+    )
+    return "\n\n".join(p.strip() for p in parts if p and p.strip())
+
+
+def synthesize_mp3_with_piper(script_text: str, out_mp3_path: Path) -> bool:
+    piper_bin = shutil.which("piper")
+    model_path = os.environ.get("PIPER_MODEL_PATH", str(ROOT / "models" / "piper" / "en_US-lessac-medium.onnx"))
+    ffmpeg_bin = shutil.which("ffmpeg")
+
+    if not piper_bin or not ffmpeg_bin or not Path(model_path).exists():
+        print("Piper TTS or ffmpeg or voice model not present; skipping MP3 generation (browser voice fallback active).")
+        return False
+
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    temp_wav = out_mp3_path.with_suffix(".wav")
+    try:
+        subprocess.run(
+            [piper_bin, "--model", model_path, "--output_file", str(temp_wav)],
+            input=script_text.encode("utf-8"),
+            check=True,
+            timeout=240,
+        )
+        subprocess.run(
+            [
+                ffmpeg_bin,
+                "-y",
+                "-i",
+                str(temp_wav),
+                "-ac",
+                "1",
+                "-ar",
+                "24000",
+                "-b:a",
+                "64k",
+                str(out_mp3_path),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=120,
+        )
+        return out_mp3_path.exists()
+    finally:
+        if temp_wav.exists():
+            temp_wav.unlink()
+
+
+def prune_old_audio(keep_days: int = 45) -> None:
+    if not AUDIO_DIR.exists():
+        return
+    cutoff = dt.date.today() - dt.timedelta(days=keep_days)
+    for mp3 in AUDIO_DIR.glob("*.mp3"):
+        match = re.match(r"^(\d{4}-\d{2}-\d{2})-", mp3.name)
+        if match:
+            try:
+                file_date = dt.date.fromisoformat(match.group(1))
+                if file_date < cutoff:
+                    mp3.unlink()
+            except ValueError:
+                pass
+
+
+def main() -> int:
+    load_local_env()
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    today_ist = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).date()
+    today_str = today_ist.isoformat()
+
+    store = load_books_store()
+    books = store.get("books", [])
+    if any(b.get("date") == today_str for b in books):
+        print(f"Edition for {today_str} already exists. Nothing to do.")
+        return 0
+
+    existing_keys = {normalize_book_key(b.get("title", ""), b.get("author", "")) for b in books}
+    meta = pick_todays_book(existing_keys, today_ist)
+    print(f"Selected book for {today_str}: {meta['title']} by {meta['author']}")
+
+    wiki_context = fetch_wikipedia_context(meta["title"], meta["author"])
+    ai_content = generate_summary_with_gemini(meta, wiki_context)
+
+    slug = slugify(f"{meta['title']}-{meta['author']}")
+    cover_path = cache_book_cover(slug, meta)
+    total_sec = sum(int(b.get("estimatedSeconds") or 100) for b in ai_content["beats"])
+
+    book_entry: dict[str, Any] = {
+        "id": f"{today_str}-{slug[:28]}",
+        "date": today_str,
+        "slug": slug,
+        "title": meta["title"],
+        "subtitle": ai_content["subtitle"],
+        "author": meta["author"],
+        "authorShoutout": ai_content["authorShoutout"],
+        "category": meta["category"],
+        "publishedYear": meta.get("publishedYear") or "Classic",
+        "coverPath": cover_path,
+        "listenMinutes": max(6, round(total_sec / 60)),
+        "audioUrl": None,
+        "copyrightNotice": f"Independent educational commentary and storytelling digest. Original work belongs to {meta['author']}.",
+        "buyLinks": build_buy_links(meta),
+        "hook": ai_content["hook"],
+        "coreThesis": ai_content["coreThesis"],
+        "beats": ai_content["beats"],
+        "takeaways": ai_content["takeaways"],
+        "learnAndApply": ai_content["learnAndApply"],
+        "flashcards": ai_content["flashcards"],
+    }
+
+    mp3_rel = f"assets/audio/{today_str}-{slug[:32]}.mp3"
+    mp3_abs = ROOT / mp3_rel
+    script_text = build_spoken_script(book_entry)
+    if synthesize_mp3_with_piper(script_text, mp3_abs):
+        book_entry["audioUrl"] = mp3_rel
+
+    books.insert(0, book_entry)
+    now_iso = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).isoformat(timespec="seconds")
+
+    BOOKS_FILE.write_text(
+        json.dumps({"generatedAt": now_iso, "books": books}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    TODAY_FILE.write_text(
+        json.dumps({"generatedAt": now_iso, "bookId": book_entry["id"]}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+    prune_old_audio(keep_days=45)
+    print(f"Published edition {book_entry['id']} successfully.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

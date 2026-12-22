@@ -1,0 +1,56 @@
+name: Daily Book Audio Edition
+
+on:
+  schedule:
+    # Runs daily at 00:00 UTC (05:30 AM IST)
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-daily-book:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system audio tools and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir -r requirements.txt
+
+      - name: Download open-source Piper neural voice model
+        run: |
+          mkdir -p models/piper
+          curl -fsSL -o models/piper/en_US-lessac-medium.onnx \
+            https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx
+          curl -fsSL -o models/piper/en_US-lessac-medium.onnx.json \
+            https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
+
+      - name: Generate today's book summary and MP3 audio
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIPER_MODEL_PATH: models/piper/en_US-lessac-medium.onnx
+        run: |
+          python scripts/daily_book.py
+
+      - name: Commit and publish today's edition
+        run: |
+          git config user.name "cadence-bot"
+          git config user.email "cadence-bot@users.noreply.github.com"
+          git add data/ assets/covers/ assets/audio/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(daily): publish $(date -u +%Y-%m-%d) book audio edition"
+            git push
+          else
+            echo "No new changes to commit."
+          fi
