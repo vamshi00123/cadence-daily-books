@@ -5,66 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0D0D0B">
-  <meta name="description" content="VK Summery — This is my review of the book. Simple, kinetic audio storytelling and personal lessons with zero tracking.">
+  <meta name="theme-color" content="#0E0D0B">
+  <meta name="description" content="VK Summary — Reviewed & narrated by VK. An editorial audio lounge for thoughtful book reviews and daily takeaways.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>VK Summery — My Book Review &amp; Audio</title>
+  <title>VK Summary — Editorial Book Audio Lounge</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <a class="skip-link" href="#main-content">Skip to review</a>
+<body class="state-aura">
+  <a class="skip-link" href="#main-content">Skip to today's edition</a>
 
+  <!-- Quiet Editorial Header -->
   <header class="top-bar" role="banner">
     <div class="top-bar-inner">
-      <a href="#top" class="brand" id="brand-home" aria-label="VK Summery home">
+      <a href="#top" class="brand" id="brand-home" aria-label="VK Summary home">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9.5 8.5v7l6-3.5-6-3.5Z" fill="currentColor" stroke="none" />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9" />
+            <path d="M9.5 8.5v7l6-3.5-6-3.5Z" fill="currentColor" />
           </svg>
         </span>
-        <span class="brand-text">
-          <span class="brand-name">VK Summery</span>
-          <span class="brand-sub">My Book Review · Daily Audio</span>
-        </span>
+        <span class="brand-name">VK Summary</span>
       </a>
 
-      <nav class="top-actions" aria-label="Primary actions">
-        <span class="streak-pill mono" id="streak-pill">
-          <span id="streak-count">0d streak</span>
-        </span>
-
-        <button type="button" class="icon-btn" id="open-sparks-btn" aria-label="Open saved sparks">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-          </svg>
-          <span class="btn-label">Sparks</span>
-          <span class="count-badge" id="sparks-count">0</span>
-        </button>
-
-        <button type="button" class="icon-btn" id="open-archive-btn" aria-label="Browse book library">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <nav class="top-actions" aria-label="Navigation">
+        <button type="button" class="quiet-nav-btn" id="open-archive-btn" aria-label="Open Library and Idea Constellation">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
           </svg>
-          <span class="btn-label">Library</span>
+          <span>Library</span>
         </button>
 
-        <button type="button" class="icon-btn" id="open-privacy-btn" aria-label="Privacy and security information">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+        <button type="button" class="quiet-nav-btn" id="open-sparks-btn" aria-label="Open Saved Sparks">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
           </svg>
+          <span>Sparks</span>
+          <span class="count-dot" id="sparks-count">0</span>
         </button>
 
-        <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Switch dark or light theme">
-          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="icon-only-btn" id="theme-toggle-btn" aria-label="Switch reading theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
           </svg>
-          <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
           </svg>
         </button>
@@ -89,27 +77,42 @@
       <button type="button" class="primary-btn" id="retry-load-btn">Try Again</button>
     </section>
 
-    <!-- Simple, Focused Edition View -->
+    <!-- 24-Hour Spaced-Repetition Streak Gate (Appears on new day if yesterday's recall is pending) -->
+    <section id="streak-gate" class="streak-gate hidden" aria-label="Daily spaced-repetition check-in">
+      <div class="streak-gate-card">
+        <span class="byline mono" id="gate-kicker">24-HOUR RECALL CHECK-IN · UNLOCK TODAY</span>
+        <h2 class="gate-title" id="gate-book-title"></h2>
+        <p class="gate-prompt" id="gate-prompt"></p>
+        <div class="gate-answer-box hidden" id="gate-answer-box">
+          <p id="gate-answer-text"></p>
+        </div>
+        <div class="gate-actions">
+          <button type="button" class="primary-btn" id="gate-reveal-btn">Reveal &amp; Unlock Today</button>
+          <button type="button" class="ghost-btn hidden" id="gate-enter-btn">Continue to Today's Edition</button>
+          <button type="button" class="text-link-btn" id="gate-skip-btn">Skip for now</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Audio Lounge -->
     <article id="edition-view" class="hidden">
-      <!-- Hero + 3-Animation Listening Theatre -->
-      <section class="hero-stage" aria-label="Book review overview and audio theatre">
-        <div class="hero-content">
-          <div class="review-signature-bar">
-            <span class="vk-review-badge mono">THIS IS MY REVIEW OF THE BOOK · VK</span>
-            <span class="edition-meta mono">
-              <span id="book-date"></span> · <span id="book-category"></span> · <span id="book-duration"></span>
-            </span>
-          </div>
+      <!-- Ruthlessly Decluttered Above-the-Fold Hero -->
+      <section class="hero-lounge" aria-label="Today's edition">
+        <div class="aura-mesh" id="aura-mesh" aria-hidden="true"></div>
+
+        <div class="hero-copy">
+          <p class="editorial-byline">
+            <span class="byline-accent">Reviewed &amp; narrated by VK</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span class="mono" id="book-meta-line"></span>
+          </p>
 
           <h1 class="book-title" id="book-title"></h1>
-          <p class="book-author-line">
-            Original book by <strong id="book-author"></strong> <span class="mono muted-year" id="book-year"></span>
-          </p>
-          <p class="book-subtitle" id="book-subtitle"></p>
+          <p class="book-author-line">By <strong id="book-author"></strong> <span class="mono muted-year" id="book-year"></span></p>
+          <p class="story-hook" id="book-hook"></p>
 
-          <blockquote class="story-hook" id="book-hook"></blockquote>
-
-          <div class="hero-cta-row">
+          <!-- Single Unmistakable Hero CTA -->
+          <div class="hero-cta-wrap">
             <button type="button" class="primary-btn play-hero-btn" id="hero-play-btn">
               <svg class="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                 <path d="M8 5.14v14l11-7-11-7z" />
@@ -118,35 +121,23 @@
                 <rect x="6" y="4" width="4" height="16" rx="1" />
                 <rect x="14" y="4" width="4" height="16" rx="1" />
               </svg>
-              <span id="hero-play-label">Listen to My Review</span>
+              <span id="hero-play-label">Play Today's Edition</span>
             </button>
-
-            <button type="button" class="ghost-btn" id="mark-complete-btn" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              <span id="mark-complete-label">Mark Listened</span>
-            </button>
-
-            <button type="button" class="ghost-btn" id="jump-buy-tab-btn">
-              <span>Buy Original Book</span>
-            </button>
+            <span class="listened-badge mono hidden" id="auto-listened-badge">Completed</span>
           </div>
         </div>
 
-        <!-- 3 Live Creative Listening Animations Stage -->
-        <aside class="theatre-stage" aria-label="Live listening animations">
-          <div class="theatre-header">
-            <span class="mono theatre-status" id="vis-status">READY TO LISTEN</span>
-            <div class="anim-mode-pills" role="group" aria-label="Animation mode">
-              <button type="button" class="anim-pill active" data-anim-mode="all">All 3</button>
-              <button type="button" class="anim-pill" data-anim-mode="orbital">Aura</button>
-              <button type="button" class="anim-pill" data-anim-mode="wave">Wave</button>
-              <button type="button" class="anim-pill" data-anim-mode="spotlight">Focus</button>
+        <!-- Cover-Driven Sensory Stage -->
+        <aside class="sensory-stage" aria-label="Audio sensory visual">
+          <div class="sensory-top">
+            <span class="mono sensory-status" id="vis-status">LOUNGE READY</span>
+            <div class="sensory-pills" role="group" aria-label="Sensory state">
+              <button type="button" class="sensory-pill active" data-sensory="aura">Aura</button>
+              <button type="button" class="sensory-pill" data-sensory="wave">Wave</button>
+              <button type="button" class="sensory-pill" data-sensory="focus">Focus</button>
             </div>
           </div>
 
-          <!-- Animation 1: Orbital Resonance Rings + 3D Cover Aura -->
           <div class="orbital-stage" id="cover-tilt-card">
             <canvas id="orbital-canvas" width="380" height="380" aria-hidden="true"></canvas>
             <div class="cover-core">
@@ -154,40 +145,35 @@
             </div>
           </div>
 
-          <!-- Animation 2: Silk Harmonic Horizon & Golden Ember Constellation -->
-          <div class="wave-stage">
-            <div class="wave-meta">
-              <span class="mono vis-beat" id="vis-beat-label">BEAT 01</span>
-              <span class="mono audio-mode-tag" id="audio-mode-badge">STUDIO MP3</span>
+          <div class="wave-stage" id="wave-stage">
+            <canvas id="wave-canvas" width="440" height="72" aria-hidden="true"></canvas>
+            <div class="wave-footer mono">
+              <span id="vis-beat-label">BEAT 01</span>
+              <span id="audio-mode-badge">STUDIO MP3</span>
             </div>
-            <canvas id="wave-canvas" width="460" height="96" aria-hidden="true"></canvas>
-            <p class="lockscreen-note" id="background-playback-hint">Lock-screen &amp; background playback enabled</p>
           </div>
         </aside>
       </section>
 
-      <!-- Simple 3-Tab Workspace (Zero Visual Clutter) -->
-      <section class="workspace-section" aria-label="Review content tabs">
+      <!-- Clean 3-Tab Editorial Workspace -->
+      <section class="workspace-section" aria-label="Book review workspace">
         <div class="workspace-bar">
-          <div class="tab-switcher" role="tablist" aria-label="View sections">
+          <div class="tab-switcher" role="tablist" aria-label="Sections">
             <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="story" id="tab-story">
               Story &amp; Live Text
             </button>
             <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="learned" id="tab-learned">
-              What I Learned (VK)
+              Notes &amp; Recall
             </button>
             <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="author" id="tab-author">
               Author &amp; Buy
             </button>
           </div>
 
-          <label class="toggle-chip" for="auto-follow-toggle">
-            <input type="checkbox" id="auto-follow-toggle" checked>
-            <span>Live Spotlight</span>
-          </label>
+          <span class="tap-hint mono" id="tap-spark-hint">Tap any sentence to clip a Spark</span>
         </div>
 
-        <!-- TAB 1: Animation 3 (Kinetic Spotlight Reader) + Clean Chapter Stepper -->
+        <!-- TAB 1: Audio-Synced Tap-to-Spark Narrative -->
         <div class="tab-panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story">
           <div class="arc-rail" id="arc-rail" role="list"></div>
 
@@ -199,77 +185,126 @@
             <div class="spotlight-top">
               <span class="mono spotlight-phase" id="active-beat-phase"></span>
               <div class="spotlight-actions">
-                <button type="button" class="mini-action-btn" id="prev-beat-btn" aria-label="Previous chapter beat">Prev</button>
-                <button type="button" class="mini-action-btn" id="next-beat-btn" aria-label="Next chapter beat">Next</button>
-                <button type="button" class="mini-action-btn" id="save-active-spark-btn">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-                  </svg>
-                  <span id="save-active-spark-label">Save Spark</span>
-                </button>
+                <button type="button" class="mini-action-btn" id="prev-beat-btn" aria-label="Previous chapter">Prev</button>
+                <button type="button" class="mini-action-btn" id="next-beat-btn" aria-label="Next chapter">Next</button>
               </div>
             </div>
 
             <h2 class="spotlight-title" id="active-beat-title"></h2>
-            <!-- Sentences light up progressively as audio plays (Animation 3) -->
             <div class="karaoke-prose" id="active-beat-prose"></div>
 
-            <div class="beat-insight">
-              <strong>Key Spark: </strong>
+            <blockquote class="key-spark-quote">
+              <span class="mono key-spark-label">KEY SPARK</span>
               <span id="active-beat-insight"></span>
-            </div>
+            </blockquote>
           </div>
         </div>
 
-        <!-- TAB 2: What I Learned (VK Personal Review + Takeaways + Recall Cards) -->
+        <!-- TAB 2: Notes + Physical 3D Stacked Recall Deck -->
         <div class="tab-panel hidden" id="panel-learned" role="tabpanel" aria-labelledby="tab-learned">
-          <div class="simple-grid">
-            <div class="clean-card accent-border">
-              <span class="eyebrow mono">MY REVIEW OF THE BOOK · VK</span>
-              <h2 class="panel-heading">What I Learned &amp; Honest Verdict</h2>
+          <div class="lounge-two-col">
+            <div class="clean-card">
+              <span class="eyebrow mono">VK'S NOTES &amp; VERDICT</span>
+              <h2 class="panel-heading" id="book-subtitle"></h2>
               <p class="thesis-copy" id="book-thesis"></p>
               <p class="verdict-copy" id="learned-verdict"></p>
               <ul class="clean-list" id="learned-lessons-list"></ul>
-            </div>
-
-            <div class="clean-card">
-              <span class="eyebrow mono">PRACTICAL HABITS</span>
-              <h2 class="panel-heading">Try This Today</h2>
-              <div class="stack-list" id="apply-list"></div>
 
               <div class="divider-line"></div>
-              <span class="eyebrow mono">CORE IDEAS</span>
-              <div class="stack-list" id="takeaways-list"></div>
+              <span class="eyebrow mono">TRY THIS TODAY</span>
+              <div class="stack-list" id="apply-list"></div>
             </div>
-          </div>
 
-          <div class="recall-wrap">
-            <div class="recall-header">
-              <span class="eyebrow mono">1-MINUTE RECALL</span>
-              <span class="mono muted-note">Tap any card to flip</span>
+            <!-- Physical 3D Stacked Index-Card Recall Deck -->
+            <div class="deck-column">
+              <div class="deck-header">
+                <div>
+                  <span class="eyebrow mono">1-MINUTE RECALL DECK</span>
+                  <h2 class="panel-heading">Index Cards</h2>
+                </div>
+                <span class="mono deck-counter" id="deck-counter">1 / 1</span>
+              </div>
+
+              <div class="deck-stage" id="deck-stage">
+                <div class="deck-ghost deck-ghost-2" aria-hidden="true"></div>
+                <div class="deck-ghost deck-ghost-1" aria-hidden="true"></div>
+
+                <div class="recall-card-wrap" id="recall-card-wrap" tabindex="0" role="button" aria-label="Flashcard. Tap to flip, swipe right if got it, swipe left to review again">
+                  <div class="recall-card-inner" id="recall-card-inner">
+                    <div class="recall-face recall-front">
+                      <span class="mono face-tag">QUESTION · TAP TO FLIP</span>
+                      <p class="face-text" id="deck-front-text"></p>
+                      <span class="mono swipe-cue">Swipe left: review · Swipe right: got it</span>
+                    </div>
+                    <div class="recall-face recall-back">
+                      <span class="mono face-tag">INSIGHT · TAP TO FLIP</span>
+                      <p class="face-text" id="deck-back-text"></p>
+                      <span class="mono swipe-cue">Swipe left: review · Swipe right: got it</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="deck-controls">
+                <button type="button" class="mini-action-btn" id="deck-again-btn">Review again</button>
+                <button type="button" class="mini-action-btn" id="deck-flip-btn">Flip card</button>
+                <button type="button" class="mini-action-btn deck-got-btn" id="deck-got-btn">Got it</button>
+              </div>
             </div>
-            <div class="flashcards-grid" id="flashcards-grid"></div>
           </div>
         </div>
 
-        <!-- TAB 3: Author Shout-out, Copyright Review Notice & Buy Links -->
+        <!-- TAB 3: Author Credit & Direct Buy Links -->
         <div class="tab-panel hidden" id="panel-author" role="tabpanel" aria-labelledby="tab-author">
           <div class="clean-card buy-panel">
             <div class="buy-copy">
-              <span class="eyebrow mono">AUTHOR CREDIT &amp; REVIEW DISCLAIMER</span>
-              <h2 class="panel-heading">Original Work by <span id="buy-author-name"></span></h2>
+              <span class="eyebrow mono">ORIGINAL BOOK &amp; AUTHOR</span>
+              <h2 class="panel-heading">Written by <span id="buy-author-name"></span></h2>
               <p class="author-bio" id="book-author-shoutout"></p>
-              <p class="copyright-notice" id="book-copyright-notice"></p>
               <p class="who-read" id="learned-who"></p>
+              <p class="copyright-notice" id="book-copyright-notice"></p>
             </div>
             <div class="buy-links-row" id="buy-links-list"></div>
           </div>
         </div>
       </section>
+
+      <!-- Subtle Editorial Footer with Relocated Privacy Shield -->
+      <footer class="editorial-footer" role="contentinfo">
+        <span class="footer-credit">VK Summary · Reviewed &amp; narrated by VK</span>
+        <div class="footer-right">
+          <span class="mono footer-streak" id="footer-streak-label">0 day streak</span>
+          <button type="button" class="privacy-shield-btn" id="open-privacy-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>Private · Zero Trackers</span>
+          </button>
+        </div>
+      </footer>
     </article>
   </main>
 
-  <!-- Persistent Docked Audio Bar -->
+  <!-- Ambient Soundscape Mixer Popover (Anchored above Audio Dock) -->
+  <div class="ambience-popover hidden" id="ambience-popover" role="dialog" aria-label="Studio ambience soundscape mixer">
+    <div class="ambience-header">
+      <span class="mono">STUDIO SOUNDSCAPE</span>
+      <button type="button" class="mini-close-btn" id="close-ambience-btn" aria-label="Close ambience mixer">Done</button>
+    </div>
+    <div class="ambience-options" role="radiogroup" aria-label="Background soundscape">
+      <button type="button" class="ambience-opt active" data-ambience="off">Off</button>
+      <button type="button" class="ambience-opt" data-ambience="rain">Library Rain</button>
+      <button type="button" class="ambience-opt" data-ambience="vinyl">Warm Vinyl</button>
+      <button type="button" class="ambience-opt" data-ambience="brown">Deep Brown</button>
+    </div>
+    <label class="ambience-vol-row" for="ambience-volume">
+      <span class="mono">LAYER VOL</span>
+      <input type="range" id="ambience-volume" min="0" max="0.45" step="0.01" value="0.18">
+    </label>
+  </div>
+
+  <!-- Persistent Audio Dock -->
   <footer class="audio-dock hidden" id="audio-dock" role="region" aria-label="Audio player controls">
     <audio id="audio-element" preload="auto"></audio>
 
@@ -279,7 +314,7 @@
 
     <div class="dock-inner">
       <div class="dock-track-info">
-        <img id="dock-cover" class="dock-thumb" src="" alt="" width="44" height="44">
+        <img id="dock-cover" class="dock-thumb" src="" alt="" width="40" height="40">
         <div class="dock-titles">
           <span class="dock-book-title" id="dock-title"></span>
           <span class="dock-beat-now mono" id="dock-beat-now"></span>
@@ -288,7 +323,7 @@
 
       <div class="dock-controls">
         <button type="button" class="ctrl-btn" id="skip-back-btn" aria-label="Rewind 15 seconds">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
           </svg>
@@ -296,17 +331,17 @@
         </button>
 
         <button type="button" class="ctrl-play-btn" id="dock-play-btn" aria-label="Play or pause">
-          <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <svg class="icon-play" viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
             <path d="M8 5.14v14l11-7-11-7z" />
           </svg>
-          <svg class="icon-pause hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+          <svg class="icon-pause hidden" viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
             <rect x="6" y="4" width="4" height="16" rx="1" />
             <rect x="14" y="4" width="4" height="16" rx="1" />
           </svg>
         </button>
 
         <button type="button" class="ctrl-btn" id="skip-fwd-btn" aria-label="Forward 15 seconds">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
             <path d="M21 3v5h-5" />
           </svg>
@@ -317,45 +352,68 @@
       <div class="dock-utilities">
         <span class="time-readout mono" id="time-readout">0:00 / 0:00</span>
         <button type="button" class="pill-btn mono" id="speed-btn" aria-label="Playback speed">1.0x</button>
-        <button type="button" class="pill-btn" id="save-current-spark-btn" aria-label="Save current insight to sparks">
+        <button type="button" class="pill-btn" id="ambience-toggle-btn" aria-label="Toggle studio ambience mixer">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
           </svg>
-          <span>Spark</span>
+          <span>Ambience</span>
         </button>
       </div>
     </div>
   </footer>
 
-  <!-- Library / Past Editions Dialog -->
-  <dialog id="archive-dialog" class="modal-dialog" aria-labelledby="archive-dialog-title">
+  <!-- Library Modal: Grid View + Idea Constellation -->
+  <dialog id="archive-dialog" class="modal-dialog modal-wide" aria-labelledby="archive-dialog-title">
     <div class="modal-header">
       <div>
-        <span class="eyebrow mono">BOOK REVIEW ARCHIVE</span>
-        <h2 id="archive-dialog-title">All Reviewed Books</h2>
+        <span class="eyebrow mono">SECOND BRAIN ARCHIVE</span>
+        <h2 id="archive-dialog-title">Reviewed Books</h2>
       </div>
-      <button type="button" class="icon-btn" data-close-dialog="archive-dialog" aria-label="Close library">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12" />
-        </svg>
-      </button>
+      <div class="modal-header-controls">
+        <div class="view-toggle" role="group" aria-label="Library view mode">
+          <button type="button" class="view-pill active" id="lib-view-grid">Grid</button>
+          <button type="button" class="view-pill" id="lib-view-constellation">Constellation</button>
+        </div>
+        <button type="button" class="icon-only-btn" data-close-dialog="archive-dialog" aria-label="Close library">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     </div>
-    <div class="modal-search-wrap">
-      <label class="sr-only" for="archive-search-input">Search books</label>
-      <input type="search" id="archive-search-input" class="search-input" placeholder="Search title, author, or topic...">
+
+    <div id="archive-grid-pane">
+      <div class="modal-search-wrap">
+        <label class="sr-only" for="archive-search-input">Search books</label>
+        <input type="search" id="archive-search-input" class="search-input" placeholder="Search title, author, or mental model...">
+      </div>
+      <div id="archive-list" class="archive-list"></div>
     </div>
-    <div id="archive-list" class="archive-list"></div>
+
+    <div id="archive-constellation-pane" class="hidden">
+      <p class="constellation-hint mono">Tap a concept node to illuminate connected books, or tap a book to listen.</p>
+      <div class="constellation-stage" id="constellation-stage">
+        <svg id="constellation-svg" viewBox="0 0 640 340" aria-label="Cross-book mental model constellation"></svg>
+      </div>
+      <div class="constellation-legend" id="constellation-legend"></div>
+    </div>
+
+    <div class="modal-footer-bar">
+      <button type="button" class="text-link-btn" id="test-streak-gate-btn">Preview 24h Recall Gate</button>
+    </div>
   </dialog>
 
-  <!-- Saved Sparks Dialog -->
+  <!-- Saved Sparks Modal (Clip Play + Export PNG Card) -->
   <dialog id="sparks-dialog" class="modal-dialog" aria-labelledby="sparks-dialog-title">
     <div class="modal-header">
       <div>
-        <span class="eyebrow mono">PRIVATE NOTEBOOK (LOCAL ONLY)</span>
+        <span class="eyebrow mono">TAP-TO-SPARK CLIPS · LOCAL ONLY</span>
         <h2 id="sparks-dialog-title">Your Saved Sparks</h2>
       </div>
-      <button type="button" class="icon-btn" data-close-dialog="sparks-dialog" aria-label="Close sparks">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <button type="button" class="icon-only-btn" data-close-dialog="sparks-dialog" aria-label="Close sparks">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </button>
@@ -363,25 +421,24 @@
     <div id="sparks-list" class="sparks-list"></div>
   </dialog>
 
-  <!-- Privacy & Security Dialog -->
+  <!-- Privacy Modal (Relocated cleanly out of main scroll) -->
   <dialog id="privacy-dialog" class="modal-dialog" aria-labelledby="privacy-dialog-title">
     <div class="modal-header">
       <div>
-        <span class="eyebrow mono">SECURITY &amp; PRIVACY</span>
-        <h2 id="privacy-dialog-title">VK Summery Privacy Guarantee</h2>
+        <span class="eyebrow mono">PRIVACY GUARANTEE</span>
+        <h2 id="privacy-dialog-title">Zero Trackers · Local State</h2>
       </div>
-      <button type="button" class="icon-btn" data-close-dialog="privacy-dialog" aria-label="Close privacy info">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <button type="button" class="icon-only-btn" data-close-dialog="privacy-dialog" aria-label="Close privacy dialog">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </button>
     </div>
     <div class="privacy-body">
       <ul class="privacy-points">
-        <li><strong>Personal Review Framing:</strong> Every episode is VK's independent book review and learning reflection, linking directly to buy the original book.</li>
-        <li><strong>No API Keys in Browser:</strong> AI generation runs solely in GitHub Actions Encrypted Secrets.</li>
-        <li><strong>Zero Trackers:</strong> No cookies, analytics, or external font/image tracking requests.</li>
-        <li><strong>Local-Only Data:</strong> Your listening progress, streak, and sparks stay strictly inside your browser.</li>
+        <li><strong>Zero Analytics &amp; Cookies:</strong> No third-party scripts, fonts, or tracking pixels touch your session.</li>
+        <li><strong>Strict Backend Isolation:</strong> Content generation runs offline in automated builds—no API keys exist in the browser.</li>
+        <li><strong>Local-Only Memory:</strong> Playback progress, spaced-repetition streaks, and saved Sparks stay solely in your device's browser storage.</li>
       </ul>
       <div class="privacy-actions">
         <button type="button" class="danger-btn" id="clear-local-data-btn">Erase My Local Data</button>

@@ -1,7 +1,7 @@
 {
-  "name": "VK Summery — My Book Review & Audio",
-  "short_name": "VK Summery",
-  "description": "This is my review of the book — VK. Clean daily book review audio with lock-screen playback and zero tracking.",
+  "name": "VK Summary — Editorial Book Audio",
+  "short_name": "VK Summary",
+  "description": "Reviewed & narrated by VK. An editorial audio lounge for thoughtful book reviews and personal takeaways.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

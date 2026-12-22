@@ -307,6 +307,7 @@ Rules:
   "learnAndApply": [
     {{ "action": "Concrete habit to try today", "whyItWorks": "1-2 sentence explanation" }}
   ],
+  "mentalModels": ["First Principles", "Compounding", "Decision Making"],
   "whatILearned": {{
     "reviewVerdict": "2-sentence honest editorial review of what the book gets right and where to stay thoughtful",
     "personalLessons": [
@@ -370,7 +371,7 @@ Rules:
 
 def build_spoken_script(book: dict[str, Any]) -> str:
     parts = [
-        f"Welcome to VK Summery. This is my review of the book {book['title']}, originally written by {book['author']}.",
+        f"Welcome to VK Summary. Reviewed and narrated by VK. Today we are exploring {book['title']}, originally written by {book['author']}.",
         book.get("authorShoutout", ""),
         book.get("hook", ""),
         f"Here is the central idea. {book.get('coreThesis', '')}",
@@ -498,6 +499,7 @@ def main() -> int:
         "takeaways": ai_content["takeaways"],
         "learnAndApply": ai_content["learnAndApply"],
         "whatILearned": ai_content.get("whatILearned"),
+        "mentalModels": ai_content.get("mentalModels") or [meta["category"], "Mental Models"],
         "flashcards": ai_content["flashcards"],
     }
 

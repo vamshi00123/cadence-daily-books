@@ -114,7 +114,7 @@ def draw_book_cover(
         y += 66
 
     draw.text((76, height - 118), "BY " + author.upper(), fill="#D4CFC4", font=author_font)
-    draw.text((76, height - 80), "VK SUMMERY AUDIO EDITION", fill=accent_hex, font=_load_font(18))
+    draw.text((76, height - 80), "VK SUMMARY EDITION", fill=accent_hex, font=_load_font(18))
 
     out = COVERS_DIR / f"{slug}.png"
     img.save(out, format="PNG", optimize=True)
