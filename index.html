@@ -1,21 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="midnight">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0E0D0B">
-  <meta name="description" content="VK Summary — Reviewed & narrated by VK. An editorial audio lounge for thoughtful book reviews and daily takeaways.">
+  <meta name="theme-color" content="#12100C">
+  <meta name="description" content="VK Summary — A living sensory book audio sanctuary. Reviewed & narrated by VK.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>VK Summary — Editorial Book Audio Lounge</title>
+  <title>VK Summary — Living Sensory Book Sanctuary</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="state-aura">
+  <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
+  <div class="analog-grain-layer" id="analog-grain-layer" aria-hidden="true"></div>
+
   <a class="skip-link" href="#main-content">Skip to today's edition</a>
 
   <!-- Quiet Editorial Header -->
@@ -32,11 +35,12 @@
       </a>
 
       <nav class="top-actions" aria-label="Navigation">
-        <button type="button" class="quiet-nav-btn" id="open-archive-btn" aria-label="Open Library and Idea Constellation">
+        <button type="button" class="quiet-nav-btn" id="open-archive-btn" aria-label="Open 3D Mind Palace and Library">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
           </svg>
-          <span>Library</span>
+          <span>Mind Palace</span>
         </button>
 
         <button type="button" class="quiet-nav-btn" id="open-sparks-btn" aria-label="Open Saved Sparks">
@@ -47,14 +51,15 @@
           <span class="count-dot" id="sparks-count">0</span>
         </button>
 
-        <button type="button" class="icon-only-btn" id="theme-toggle-btn" aria-label="Switch reading theme">
-          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" class="quiet-nav-btn theme-cycle-btn" id="theme-toggle-btn" aria-label="Cycle circadian theme: Midnight Paper, Obsidian, Warm Paper">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
           </svg>
-          <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
           </svg>
+          <span class="mono theme-label" id="theme-label">Midnight Paper</span>
         </button>
       </nav>
     </div>
@@ -77,7 +82,7 @@
       <button type="button" class="primary-btn" id="retry-load-btn">Try Again</button>
     </section>
 
-    <!-- 24-Hour Spaced-Repetition Streak Gate (Appears on new day if yesterday's recall is pending) -->
+    <!-- 24-Hour Spaced-Repetition Streak Gate -->
     <section id="streak-gate" class="streak-gate hidden" aria-label="Daily spaced-repetition check-in">
       <div class="streak-gate-card">
         <span class="byline mono" id="gate-kicker">24-HOUR RECALL CHECK-IN · UNLOCK TODAY</span>
@@ -94,7 +99,7 @@
       </div>
     </section>
 
-    <!-- Editorial Audio Lounge -->
+    <!-- Editorial Audio Sanctuary -->
     <article id="edition-view" class="hidden">
       <!-- Ruthlessly Decluttered Above-the-Fold Hero -->
       <section class="hero-lounge" aria-label="Today's edition">
@@ -127,10 +132,10 @@
           </div>
         </div>
 
-        <!-- Cover-Driven Sensory Stage -->
-        <aside class="sensory-stage" aria-label="Audio sensory visual">
+        <!-- Tactile Liquid-Glass Vinyl Dial + Cover Aura Stage -->
+        <aside class="sensory-stage" aria-label="Interactive vinyl turntable and sensory stage">
           <div class="sensory-top">
-            <span class="mono sensory-status" id="vis-status">LOUNGE READY</span>
+            <span class="mono sensory-status" id="vis-status">SPIN DIAL TO SCRUB</span>
             <div class="sensory-pills" role="group" aria-label="Sensory state">
               <button type="button" class="sensory-pill active" data-sensory="aura">Aura</button>
               <button type="button" class="sensory-pill" data-sensory="wave">Wave</button>
@@ -140,13 +145,32 @@
 
           <div class="orbital-stage" id="cover-tilt-card">
             <canvas id="orbital-canvas" width="380" height="380" aria-hidden="true"></canvas>
-            <div class="cover-core">
-              <img id="book-cover" class="book-cover-img" src="" alt="" width="200" height="286" loading="eager">
+
+            <!-- Tactile Liquid-Glass Vinyl Dial (Scratch / Spin to scrub audio) -->
+            <div
+              class="vinyl-dial"
+              id="vinyl-dial"
+              tabindex="0"
+              role="slider"
+              aria-label="Vinyl audio scrubber dial. Drag in a circle or press left and right arrow keys to scrub"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <div class="vinyl-grooves" aria-hidden="true"></div>
+              <div class="vinyl-platter" id="vinyl-platter">
+                <img id="book-cover" class="vinyl-label-cover" src="" alt="" width="150" height="150" loading="eager">
+                <span class="vinyl-spindle" aria-hidden="true"></span>
+              </div>
+              <svg class="vinyl-progress-ring" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="vinyl-ring-track" cx="110" cy="110" r="104" />
+                <circle class="vinyl-ring-fill" id="vinyl-ring-fill" cx="110" cy="110" r="104" />
+              </svg>
             </div>
           </div>
 
           <div class="wave-stage" id="wave-stage">
-            <canvas id="wave-canvas" width="440" height="72" aria-hidden="true"></canvas>
+            <canvas id="wave-canvas" width="440" height="64" aria-hidden="true"></canvas>
             <div class="wave-footer mono">
               <span id="vis-beat-label">BEAT 01</span>
               <span id="audio-mode-badge">STUDIO MP3</span>
@@ -170,10 +194,10 @@
             </button>
           </div>
 
-          <span class="tap-hint mono" id="tap-spark-hint">Tap any sentence to clip a Spark</span>
+          <span class="tap-hint mono" id="tap-spark-hint">Tap any sentence to orbit a Spark in 3D</span>
         </div>
 
-        <!-- TAB 1: Audio-Synced Tap-to-Spark Narrative -->
+        <!-- TAB 1: Voice-Reactive Variable Typography + Tap-to-Spark -->
         <div class="tab-panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story">
           <div class="arc-rail" id="arc-rail" role="list"></div>
 
@@ -269,11 +293,11 @@
         </div>
       </section>
 
-      <!-- Subtle Editorial Footer with Relocated Privacy Shield -->
+      <!-- Subtle Editorial Footer with Journal Patina Age & Relocated Privacy Shield -->
       <footer class="editorial-footer" role="contentinfo">
         <span class="footer-credit">VK Summary · Reviewed &amp; narrated by VK</span>
         <div class="footer-right">
-          <span class="mono footer-streak" id="footer-streak-label">0 day streak</span>
+          <span class="mono footer-streak" id="footer-streak-label">0 day streak · Fresh parchment</span>
           <button type="button" class="privacy-shield-btn" id="open-privacy-btn">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
@@ -286,10 +310,10 @@
     </article>
   </main>
 
-  <!-- Ambient Soundscape Mixer Popover (Anchored above Audio Dock) -->
-  <div class="ambience-popover hidden" id="ambience-popover" role="dialog" aria-label="Studio ambience soundscape mixer">
+  <!-- Spatial Binaural Ambience Mixer Popover -->
+  <div class="ambience-popover hidden" id="ambience-popover" role="dialog" aria-label="Spatial binaural soundscape mixer">
     <div class="ambience-header">
-      <span class="mono">STUDIO SOUNDSCAPE</span>
+      <span class="mono">SPATIAL SOUNDSCAPE</span>
       <button type="button" class="mini-close-btn" id="close-ambience-btn" aria-label="Close ambience mixer">Done</button>
     </div>
     <div class="ambience-options" role="radiogroup" aria-label="Background soundscape">
@@ -298,6 +322,10 @@
       <button type="button" class="ambience-opt" data-ambience="vinyl">Warm Vinyl</button>
       <button type="button" class="ambience-opt" data-ambience="brown">Deep Brown</button>
     </div>
+    <label class="binaural-toggle-row" for="binaural-toggle">
+      <input type="checkbox" id="binaural-toggle" checked>
+      <span class="mono">Spatial scroll pan + binaural bed</span>
+    </label>
     <label class="ambience-vol-row" for="ambience-volume">
       <span class="mono">LAYER VOL</span>
       <input type="range" id="ambience-volume" min="0" max="0.45" step="0.01" value="0.18">
@@ -352,29 +380,29 @@
       <div class="dock-utilities">
         <span class="time-readout mono" id="time-readout">0:00 / 0:00</span>
         <button type="button" class="pill-btn mono" id="speed-btn" aria-label="Playback speed">1.0x</button>
-        <button type="button" class="pill-btn" id="ambience-toggle-btn" aria-label="Toggle studio ambience mixer">
+        <button type="button" class="pill-btn" id="ambience-toggle-btn" aria-label="Toggle spatial ambience mixer">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M9 18V5l12-2v13" />
             <circle cx="6" cy="18" r="3" />
             <circle cx="18" cy="16" r="3" />
           </svg>
-          <span>Ambience</span>
+          <span>Spatial</span>
         </button>
       </div>
     </div>
   </footer>
 
-  <!-- Library Modal: Grid View + Idea Constellation -->
+  <!-- Library Modal: 3D WebGL Mind Palace + Accessible Grid View -->
   <dialog id="archive-dialog" class="modal-dialog modal-wide" aria-labelledby="archive-dialog-title">
     <div class="modal-header">
       <div>
-        <span class="eyebrow mono">SECOND BRAIN ARCHIVE</span>
-        <h2 id="archive-dialog-title">Reviewed Books</h2>
+        <span class="eyebrow mono">LIVING SECOND BRAIN</span>
+        <h2 id="archive-dialog-title">3D Mind Palace &amp; Archive</h2>
       </div>
       <div class="modal-header-controls">
         <div class="view-toggle" role="group" aria-label="Library view mode">
-          <button type="button" class="view-pill active" id="lib-view-grid">Grid</button>
-          <button type="button" class="view-pill" id="lib-view-constellation">Constellation</button>
+          <button type="button" class="view-pill active" id="lib-view-palace">3D Palace</button>
+          <button type="button" class="view-pill" id="lib-view-grid">List</button>
         </div>
         <button type="button" class="icon-only-btn" data-close-dialog="archive-dialog" aria-label="Close library">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -384,7 +412,18 @@
       </div>
     </div>
 
-    <div id="archive-grid-pane">
+    <!-- 3D WebGL Mind Palace Pane -->
+    <div id="archive-palace-pane">
+      <p class="constellation-hint mono">Drag to orbit in 3D · Saved Sparks orbit their books · Tap any node to jump in</p>
+      <div class="palace-stage" id="palace-stage">
+        <canvas id="palace-webgl-canvas" width="720" height="380" aria-label="3D WebGL Mind Palace of books, mental models, and orbiting Sparks"></canvas>
+        <div class="palace-hud" id="palace-hud"></div>
+      </div>
+      <div class="constellation-legend" id="constellation-legend"></div>
+    </div>
+
+    <!-- Accessible Searchable List Pane -->
+    <div id="archive-grid-pane" class="hidden">
       <div class="modal-search-wrap">
         <label class="sr-only" for="archive-search-input">Search books</label>
         <input type="search" id="archive-search-input" class="search-input" placeholder="Search title, author, or mental model...">
@@ -392,20 +431,12 @@
       <div id="archive-list" class="archive-list"></div>
     </div>
 
-    <div id="archive-constellation-pane" class="hidden">
-      <p class="constellation-hint mono">Tap a concept node to illuminate connected books, or tap a book to listen.</p>
-      <div class="constellation-stage" id="constellation-stage">
-        <svg id="constellation-svg" viewBox="0 0 640 340" aria-label="Cross-book mental model constellation"></svg>
-      </div>
-      <div class="constellation-legend" id="constellation-legend"></div>
-    </div>
-
     <div class="modal-footer-bar">
       <button type="button" class="text-link-btn" id="test-streak-gate-btn">Preview 24h Recall Gate</button>
     </div>
   </dialog>
 
-  <!-- Saved Sparks Modal (Clip Play + Export PNG Card) -->
+  <!-- Saved Sparks Modal -->
   <dialog id="sparks-dialog" class="modal-dialog" aria-labelledby="sparks-dialog-title">
     <div class="modal-header">
       <div>
@@ -421,7 +452,7 @@
     <div id="sparks-list" class="sparks-list"></div>
   </dialog>
 
-  <!-- Privacy Modal (Relocated cleanly out of main scroll) -->
+  <!-- Privacy Modal -->
   <dialog id="privacy-dialog" class="modal-dialog" aria-labelledby="privacy-dialog-title">
     <div class="modal-header">
       <div>
@@ -438,7 +469,7 @@
       <ul class="privacy-points">
         <li><strong>Zero Analytics &amp; Cookies:</strong> No third-party scripts, fonts, or tracking pixels touch your session.</li>
         <li><strong>Strict Backend Isolation:</strong> Content generation runs offline in automated builds—no API keys exist in the browser.</li>
-        <li><strong>Local-Only Memory:</strong> Playback progress, spaced-repetition streaks, and saved Sparks stay solely in your device's browser storage.</li>
+        <li><strong>Local-Only Journal:</strong> Playback progress, spaced-repetition patina, and 3D Mind Palace Sparks stay solely in your browser.</li>
       </ul>
       <div class="privacy-actions">
         <button type="button" class="danger-btn" id="clear-local-data-btn">Erase My Local Data</button>

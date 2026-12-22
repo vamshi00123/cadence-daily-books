@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    theme: "vk.summary.theme.v1",
+    theme: "vk.summary.theme.v2",
     completed: "cadence.completed.v1",
     sparks: "cadence.sparks.v1",
     progress: "cadence.progress.v1",
@@ -14,13 +14,21 @@
   };
 
   const SPEEDS = [1.0, 1.25, 1.5, 1.75, 0.85];
+  const THEMES = ["midnight", "dark", "paper"];
+  const THEME_LABELS = {
+    midnight: "Midnight Paper",
+    dark: "Obsidian",
+    paper: "Warm Paper"
+  };
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 104;
 
   const state = {
     books: [],
     currentBook: null,
     activeBeatIndex: 0,
     activeTab: "story",
-    sensory: "aura", // "aura" | "wave" | "focus"
+    sensory: "aura",
+    theme: "midnight",
     coverPalette: ["#E0B038", "#9A6708"],
     isPlaying: false,
     playbackMode: "speech",
@@ -36,20 +44,35 @@
     analyser: null,
     freqData: null,
     rafId: null,
+    lastFrameTs: 0,
+    vinylAngle: 0,
+    isScratching: false,
     sentenceRanges: [],
     currentSentenceIdx: -1,
     // 3D Recall Deck
     deckQueue: [],
     deckDoneCount: 0,
     deckTotal: 0,
-    // Ambience Mixer
+    // Spatial Binaural Ambience Mixer
     ambienceMode: "off",
     ambienceVol: 0.18,
+    binauralEnabled: true,
     ambienceCtx: null,
     ambienceGain: null,
+    ambiencePanner: null,
+    ambienceFilter: null,
     ambienceNodes: [],
-    // Constellation
+    // 3D WebGL Mind Palace
     selectedConcept: null,
+    palaceCamYaw: 0.35,
+    palaceCamPitch: 0.22,
+    palaceZoom: 1.0,
+    palaceRafId: null,
+    palaceGl: null,
+    palaceProgram: null,
+    palaceNodes: [],
+    palaceEdges: [],
+    palaceHudMap: new Map(),
     particles: Array.from({ length: 28 }, (_, i) => ({
       x: ((i * 37) % 100) / 100,
       y: ((i * 53) % 100) / 100,
@@ -66,7 +89,6 @@
     errorMessage: document.getElementById("error-message"),
     retryLoadBtn: document.getElementById("retry-load-btn"),
     streakGate: document.getElementById("streak-gate"),
-    gateKicker: document.getElementById("gate-kicker"),
     gateBookTitle: document.getElementById("gate-book-title"),
     gatePrompt: document.getElementById("gate-prompt"),
     gateAnswerBox: document.getElementById("gate-answer-box"),
@@ -75,7 +97,6 @@
     gateEnterBtn: document.getElementById("gate-enter-btn"),
     gateSkipBtn: document.getElementById("gate-skip-btn"),
     editionView: document.getElementById("edition-view"),
-    auraMesh: document.getElementById("aura-mesh"),
     bookMetaLine: document.getElementById("book-meta-line"),
     bookTitle: document.getElementById("book-title"),
     bookSubtitle: document.getElementById("book-subtitle"),
@@ -85,7 +106,9 @@
     bookHook: document.getElementById("book-hook"),
     bookThesis: document.getElementById("book-thesis"),
     bookCover: document.getElementById("book-cover"),
-    coverTiltCard: document.getElementById("cover-tilt-card"),
+    vinylDial: document.getElementById("vinyl-dial"),
+    vinylPlatter: document.getElementById("vinyl-platter"),
+    vinylRingFill: document.getElementById("vinyl-ring-fill"),
     autoListenedBadge: document.getElementById("auto-listened-badge"),
     audioModeBadge: document.getElementById("audio-mode-badge"),
     visStatus: document.getElementById("vis-status"),
@@ -132,22 +155,25 @@
     ambienceToggleBtn: document.getElementById("ambience-toggle-btn"),
     ambiencePopover: document.getElementById("ambience-popover"),
     closeAmbienceBtn: document.getElementById("close-ambience-btn"),
+    binauralToggle: document.getElementById("binaural-toggle"),
     ambienceVolume: document.getElementById("ambience-volume"),
     sparksCount: document.getElementById("sparks-count"),
     openArchiveBtn: document.getElementById("open-archive-btn"),
     openSparksBtn: document.getElementById("open-sparks-btn"),
     openPrivacyBtn: document.getElementById("open-privacy-btn"),
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
+    themeLabel: document.getElementById("theme-label"),
     themeIconSun: document.getElementById("theme-icon-sun"),
     themeIconMoon: document.getElementById("theme-icon-moon"),
     archiveDialog: document.getElementById("archive-dialog"),
+    libViewPalace: document.getElementById("lib-view-palace"),
     libViewGrid: document.getElementById("lib-view-grid"),
-    libViewConstellation: document.getElementById("lib-view-constellation"),
+    archivePalacePane: document.getElementById("archive-palace-pane"),
     archiveGridPane: document.getElementById("archive-grid-pane"),
-    archiveConstellationPane: document.getElementById("archive-constellation-pane"),
     archiveSearchInput: document.getElementById("archive-search-input"),
     archiveList: document.getElementById("archive-list"),
-    constellationSvg: document.getElementById("constellation-svg"),
+    palaceWebglCanvas: document.getElementById("palace-webgl-canvas"),
+    palaceHud: document.getElementById("palace-hud"),
     constellationLegend: document.getElementById("constellation-legend"),
     testStreakGateBtn: document.getElementById("test-streak-gate-btn"),
     sparksDialog: document.getElementById("sparks-dialog"),
@@ -170,9 +196,7 @@
   function safeWriteJSON(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Ignore storage quota errors
-    }
+    } catch { /* ignore quota */ }
   }
 
   function sanitizeExternalHttpsUrl(rawUrl) {
@@ -212,16 +236,41 @@
     return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#E0B038";
   }
 
+  // Feature 5: Midnight Paper Circadian Mode + Analog Patina Aging
+  function applyJournalPatina(streakDays) {
+    const age = Math.min(14, Math.max(0, streakDays));
+    if (state.theme === "midnight") {
+      const grainOpacity = (0.04 + age * 0.0055).toFixed(3);
+      const vigAlpha = (0.16 + age * 0.018).toFixed(3);
+      document.documentElement.style.setProperty("--patina-opacity", grainOpacity);
+      document.documentElement.style.setProperty("--patina-vignette", `rgba(116, 74, 20, ${vigAlpha})`);
+    } else if (state.theme === "paper") {
+      const grainOpacity = (0.025 + age * 0.004).toFixed(3);
+      document.documentElement.style.setProperty("--patina-opacity", grainOpacity);
+      document.documentElement.style.setProperty("--patina-vignette", `rgba(154, 103, 8, ${(0.05 + age * 0.01).toFixed(3)})`);
+    } else {
+      document.documentElement.style.setProperty("--patina-opacity", "0.015");
+      document.documentElement.style.setProperty("--patina-vignette", "transparent");
+    }
+  }
+
   function applyTheme(theme) {
-    const resolved = theme === "paper" ? "paper" : "dark";
-    document.documentElement.setAttribute("data-theme", resolved);
+    const resolved = THEMES.includes(theme) ? theme : "midnight";
+    state.theme = resolved;
+    if (resolved === "midnight") {
+      document.documentElement.removeAttribute("data-theme");
+    } else {
+      document.documentElement.setAttribute("data-theme", resolved);
+    }
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute("content", resolved === "paper" ? "#F7F4EB" : "#0E0D0B");
+      metaTheme.setAttribute("content", resolved === "paper" ? "#F7F4EB" : (resolved === "dark" ? "#0C0C0B" : "#12100C"));
     }
+    dom.themeLabel.textContent = THEME_LABELS[resolved];
     dom.themeIconSun.classList.toggle("hidden", resolved === "paper");
     dom.themeIconMoon.classList.toggle("hidden", resolved !== "paper");
     safeWriteJSON(STORAGE_KEYS.theme, resolved);
+    refreshStatsUI();
     drawStaticAnimations();
   }
 
@@ -233,9 +282,7 @@
     document.querySelectorAll(".sensory-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.sensory === state.sensory);
     });
-    if (!state.isPlaying) {
-      drawStaticAnimations();
-    }
+    if (!state.isPlaying) drawStaticAnimations();
   }
 
   function switchTab(tabName) {
@@ -250,7 +297,6 @@
     document.getElementById("panel-author").classList.toggle("hidden", tabName !== "author");
   }
 
-  // Feature 1: Cover-Driven Palette Extraction
   function extractCoverPalette(imgEl) {
     try {
       const canvas = document.createElement("canvas");
@@ -279,22 +325,7 @@
         state.coverPalette = [`rgb(${r1}, ${g1}, ${b1})`, `rgb(${r2}, ${g2}, ${b2})`];
         if (!state.isPlaying) drawStaticAnimations();
       }
-    } catch {
-      // Keep default warm gold aura palette
-    }
-  }
-
-  function refreshStatsUI() {
-    const completed = safeReadJSON(STORAGE_KEYS.completed, []);
-    const sparks = safeReadJSON(STORAGE_KEYS.sparks, []);
-    const streakCount = Number(safeReadJSON(STORAGE_KEYS.streakCount, 0)) || computeLegacyStreak(completed);
-    dom.sparksCount.textContent = String(sparks.length);
-    dom.footerStreakLabel.textContent = `${streakCount} day streak`;
-
-    if (state.currentBook) {
-      const done = completed.includes(state.currentBook.id);
-      dom.autoListenedBadge.classList.toggle("hidden", !done);
-    }
+    } catch { /* keep default palette */ }
   }
 
   function computeLegacyStreak(completedIds) {
@@ -306,6 +337,20 @@
       else break;
     }
     return streak;
+  }
+
+  function refreshStatsUI() {
+    const completed = safeReadJSON(STORAGE_KEYS.completed, []);
+    const sparks = safeReadJSON(STORAGE_KEYS.sparks, []);
+    const streakCount = Number(safeReadJSON(STORAGE_KEYS.streakCount, 0)) || computeLegacyStreak(completed);
+    dom.sparksCount.textContent = String(sparks.length);
+    const patinaLabel = streakCount >= 7 ? "Aged Leather" : (streakCount >= 2 ? "Warm Patina" : "Fresh Vellum");
+    dom.footerStreakLabel.textContent = `${streakCount} day streak · ${patinaLabel}`;
+    applyJournalPatina(streakCount);
+
+    if (state.currentBook) {
+      dom.autoListenedBadge.classList.toggle("hidden", !completed.includes(state.currentBook.id));
+    }
   }
 
   function buildSvgIcon(pathD, width = 16) {
@@ -406,6 +451,8 @@
     state.activeBeatIndex = 0;
     state.speechElapsedSeconds = 0;
     state.pendingSeekRatio = null;
+    state.vinylAngle = 0;
+    dom.vinylPlatter.style.transform = "rotate(0deg)";
     computeBeatWindows(book);
     safeWriteJSON(STORAGE_KEYS.lastReviewedBookId, book.id);
 
@@ -425,7 +472,7 @@
     const cover = sanitizeRelativeAsset(book.coverPath) || "assets/icons/icon-512.png";
     dom.bookCover.onload = () => extractCoverPalette(dom.bookCover);
     dom.bookCover.src = cover;
-    dom.bookCover.alt = `Cover artwork for ${book.title} by ${book.author}`;
+    dom.bookCover.alt = `Vinyl label cover for ${book.title} by ${book.author}`;
     dom.dockCover.src = cover;
     dom.dockCover.alt = `${book.title} thumbnail`;
     dom.dockTitle.textContent = `${book.title} — ${book.author}`;
@@ -484,7 +531,6 @@
     });
   }
 
-  // Feature 2: Audio-Synced Tap-to-Spark Highlighting
   function renderActiveBeat(index, animateEntrance) {
     if (!state.currentBook || !state.currentBook.beats[index]) return;
     state.activeBeatIndex = index;
@@ -527,13 +573,11 @@
       span.textContent = sentence;
       span.tabIndex = 0;
       span.setAttribute("role", "button");
-      span.setAttribute("aria-label", `Clip quote to Sparks: ${sentence.trim()}`);
+      span.setAttribute("aria-label", `Clip quote to 3D Mind Palace: ${sentence.trim()}`);
 
       const cleanQuote = sentence.trim();
       const clipKey = `${state.currentBook.id}:${beat.id}:s${sIdx}`;
-      if (savedSparks.some((s) => s.key === clipKey)) {
-        span.classList.add("is-clipped");
-      }
+      if (savedSparks.some((s) => s.key === clipKey)) span.classList.add("is-clipped");
 
       const handleClip = () => {
         const totalDur = getTotalAudioDuration();
@@ -566,7 +610,7 @@
   function clipSentenceSpark(book, beat, clipKey, quoteText, beatIndex, timestampSec, spanEl) {
     const sparks = safeReadJSON(STORAGE_KEYS.sparks, []);
     if (sparks.some((s) => s.key === clipKey)) {
-      showToast(`Already clipped (${formatTime(timestampSec)}).`);
+      showToast(`Already orbiting (${formatTime(timestampSec)}).`);
       return;
     }
     sparks.unshift({
@@ -583,7 +627,7 @@
     safeWriteJSON(STORAGE_KEYS.sparks, sparks);
     if (spanEl) spanEl.classList.add("is-clipped");
     refreshStatsUI();
-    showToast(`Spark clipped at ${formatTime(timestampSec)}`);
+    showToast(`Spark added to Mind Palace (${formatTime(timestampSec)})`);
   }
 
   function getBeatProgressForSec(sec) {
@@ -600,9 +644,7 @@
     let activeIdx = state.sentenceRanges.findIndex(
       (r) => beatProgress >= r.startFrac && beatProgress <= r.endFrac
     );
-    if (activeIdx === -1) {
-      activeIdx = beatProgress >= 0.99 ? state.sentenceRanges.length - 1 : 0;
-    }
+    if (activeIdx === -1) activeIdx = beatProgress >= 0.99 ? state.sentenceRanges.length - 1 : 0;
     if (activeIdx === state.currentSentenceIdx && state.isPlaying) return;
     state.currentSentenceIdx = activeIdx;
 
@@ -616,10 +658,7 @@
   function renderLearnedAndApply(book) {
     const review = book.whatILearned || {};
     const fallbackLessons = (book.takeaways || []).slice(0, 3).map((t) => `${t.title}: ${t.explanation}`);
-
-    dom.learnedVerdict.textContent =
-      review.reviewVerdict || `Reviewed & narrated by VK — ${book.coreThesis}`;
-
+    dom.learnedVerdict.textContent = review.reviewVerdict || `Reviewed & narrated by VK — ${book.coreThesis}`;
     const lessons = Array.isArray(review.personalLessons) && review.personalLessons.length
       ? review.personalLessons
       : fallbackLessons;
@@ -631,8 +670,7 @@
       dom.learnedLessonsList.appendChild(li);
     });
 
-    dom.learnedWho.textContent =
-      review.whoShouldRead ||
+    dom.learnedWho.textContent = review.whoShouldRead ||
       `Recommended if you want to explore ${book.category} directly in ${book.author}'s full voice.`;
 
     dom.applyList.replaceChildren();
@@ -648,7 +686,7 @@
     });
   }
 
-  // Feature: Physical 3D Stacked Index-Card Recall Deck
+  // Physical 3D Stacked Recall Deck
   function initRecallDeck(book) {
     const cards = Array.isArray(book.flashcards) ? book.flashcards : [];
     state.deckQueue = cards.map((c, idx) => ({ ...c, idx }));
@@ -694,7 +732,7 @@
       const current = state.deckQueue.shift();
       if (direction === "left" && current) {
         state.deckQueue.push(current);
-        showToast("Moved card to end of deck for another pass.");
+        showToast("Moved card to back of deck.");
       } else {
         state.deckDoneCount += 1;
         if (!state.deckQueue.length) showToast("Recall deck completed!");
@@ -729,11 +767,9 @@
       dragging = false;
       dom.recallCardWrap.style.transition = "";
       const dx = e.clientX - startX;
-      if (dx > 75) {
-        swipeDeckCard("right");
-      } else if (dx < -75) {
-        swipeDeckCard("left");
-      } else {
+      if (dx > 75) swipeDeckCard("right");
+      else if (dx < -75) swipeDeckCard("left");
+      else {
         dom.recallCardWrap.style.transform = "";
         if (!moved) flipDeckCard();
       }
@@ -749,11 +785,8 @@
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         flipDeckCard();
-      } else if (e.key === "ArrowRight") {
-        swipeDeckCard("right");
-      } else if (e.key === "ArrowLeft") {
-        swipeDeckCard("left");
-      }
+      } else if (e.key === "ArrowRight") swipeDeckCard("right");
+      else if (e.key === "ArrowLeft") swipeDeckCard("left");
     });
   }
 
@@ -767,16 +800,13 @@
     (book.buyLinks || []).forEach((link) => {
       const safeHref = sanitizeExternalHttpsUrl(link.url);
       if (!safeHref) return;
-
       const a = document.createElement("a");
       a.className = "buy-link-btn";
       a.href = safeHref;
       a.target = "_blank";
       a.rel = "noopener noreferrer nofollow";
-
       const label = document.createElement("span");
       label.textContent = link.label;
-
       a.append(label, buildSvgIcon("M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3", 16));
       dom.buyLinksList.appendChild(a);
     });
@@ -788,14 +818,113 @@
       btn.querySelector(".icon-pause").classList.toggle("hidden", !playing);
     });
     dom.heroPlayLabel.textContent = playing ? "Pause Edition" : "Play Today's Edition";
-    dom.visStatus.textContent = playing ? "NOW PLAYING" : "LOUNGE READY";
+    dom.visStatus.textContent = playing ? "NOW PLAYING · SPIN TO SCRUB" : "SPIN DIAL TO SCRUB";
   }
 
   function updateTimeUI(currentSec, totalSec) {
     const safeTotal = Math.max(1, totalSec || 1);
-    const pct = Math.min(100, Math.max(0, (currentSec / safeTotal) * 100));
+    const ratio = Math.min(1, Math.max(0, currentSec / safeTotal));
+    const pct = ratio * 100;
     dom.seekSlider.value = String(pct);
     dom.timeReadout.textContent = `${formatTime(currentSec)} / ${formatTime(safeTotal)}`;
+    dom.vinylRingFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+    dom.vinylDial.setAttribute("aria-valuenow", String(Math.round(pct)));
+  }
+
+  // Feature 4: Tactile Liquid-Glass Vinyl Dial + Micro Haptic Clicks
+  function triggerHapticClick() {
+    if (navigator.vibrate) {
+      try { navigator.vibrate(6); } catch { /* ignore */ }
+    }
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!state.ambienceCtx) state.ambienceCtx = new AudioCtx();
+      const ctx = state.ambienceCtx;
+      if (ctx.state === "suspended") return;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1100, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.015);
+      g.gain.setValueAtTime(0.03, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.018);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.02);
+    } catch { /* ignore audio click errors */ }
+  }
+
+  function bindVinylDial() {
+    let lastAngle = 0;
+    let accumClickDeg = 0;
+
+    const getPointerAngle = (e) => {
+      const rect = dom.vinylDial.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      return Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+    };
+
+    dom.vinylDial.addEventListener("pointerdown", (e) => {
+      state.isScratching = true;
+      lastAngle = getPointerAngle(e);
+      accumClickDeg = 0;
+      dom.vinylDial.setPointerCapture(e.pointerId);
+    });
+
+    dom.vinylDial.addEventListener("pointermove", (e) => {
+      if (!state.isScratching || !state.currentBook) return;
+      const curAngle = getPointerAngle(e);
+      let delta = curAngle - lastAngle;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      lastAngle = curAngle;
+
+      state.vinylAngle += delta;
+      dom.vinylPlatter.style.transform = `rotate(${state.vinylAngle.toFixed(1)}deg)`;
+
+      accumClickDeg += Math.abs(delta);
+      if (accumClickDeg >= 16) {
+        accumClickDeg = 0;
+        triggerHapticClick();
+      }
+
+      const secDelta = (delta / 360) * 55;
+      if (state.playbackMode === "mp3" && Number.isFinite(dom.audioEl.duration) && dom.audioEl.duration > 0) {
+        const dur = dom.audioEl.duration;
+        const next = Math.max(0, Math.min(dur - 0.5, dom.audioEl.currentTime + secDelta));
+        state.seekGuardUntil = Date.now() + 300;
+        dom.audioEl.currentTime = next;
+        updateTimeUI(next, dur);
+        const beatIdx = getActiveBeatForTime(next);
+        if (beatIdx !== state.activeBeatIndex) renderActiveBeat(beatIdx, false);
+        updateKaraokeSpotlight(getBeatProgressForSec(next));
+      }
+    });
+
+    const stopScratch = () => {
+      if (!state.isScratching) return;
+      state.isScratching = false;
+      if (state.playbackMode === "speech" && Math.abs(accumClickDeg) > 10) {
+        jumpToBeat(state.activeBeatIndex + 1, state.isPlaying);
+      }
+    };
+
+    dom.vinylDial.addEventListener("pointerup", stopScratch);
+    dom.vinylDial.addEventListener("pointercancel", stopScratch);
+    dom.vinylDial.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        triggerHapticClick();
+        seekRelative(5);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        triggerHapticClick();
+        seekRelative(-5);
+      }
+    });
   }
 
   function setupWebAudioAnalyser() {
@@ -813,9 +942,7 @@
       state.audioCtx = ctx;
       state.analyser = analyser;
       state.freqData = new Uint8Array(analyser.frequencyBinCount);
-    } catch {
-      // Fallback to smooth harmonic cadence
-    }
+    } catch { /* fallback */ }
   }
 
   function sampleAudioBands(ts) {
@@ -845,6 +972,16 @@
     };
   }
 
+  // Feature 3: Voice-Reactive Variable Typography Energy Update
+  function updateVocalEnergy(bands) {
+    if (state.reducedMotion || !state.isPlaying) {
+      document.documentElement.style.setProperty("--vocal-energy", "0");
+      return;
+    }
+    const energy = Math.min(1, bands.bass * 0.4 + bands.mid * 0.72);
+    document.documentElement.style.setProperty("--vocal-energy", energy.toFixed(3));
+  }
+
   function drawOrbitalResonance(ts, bands) {
     const canvas = dom.orbitalCanvas;
     const ctx = canvas.getContext("2d");
@@ -859,9 +996,9 @@
     const cy = h / 2;
 
     const ringConfigs = [
-      { baseR: 118, amp: 9 * bands.bass, speed: 0.0005, freq: 5, alpha: 0.55, width: 1.8 },
-      { baseR: 142, amp: 12 * bands.mid, speed: -0.0007, freq: 7, alpha: 0.34, width: 1.4 },
-      { baseR: 166, amp: 14 * bands.treble, speed: 0.0004, freq: 9, alpha: 0.2, width: 1.1 }
+      { baseR: 126, amp: 9 * bands.bass, speed: 0.0005, freq: 5, alpha: 0.55, width: 1.8 },
+      { baseR: 148, amp: 12 * bands.mid, speed: -0.0007, freq: 7, alpha: 0.34, width: 1.4 },
+      { baseR: 170, amp: 14 * bands.treble, speed: 0.0004, freq: 9, alpha: 0.2, width: 1.1 }
     ];
 
     ringConfigs.forEach((ring, rIdx) => {
@@ -882,16 +1019,6 @@
       ctx.globalAlpha = state.isPlaying ? ring.alpha + 0.14 : ring.alpha * 0.5;
       ctx.lineWidth = ring.width;
       ctx.stroke();
-
-      for (let n = 0; n < 4; n++) {
-        const nodeAngle = (n / 4) * Math.PI * 2 + ts * ring.speed + rIdx;
-        const nr = ring.baseR + (state.reducedMotion ? 0 : Math.sin(nodeAngle * ring.freq + ts * ring.speed * 4) * ring.amp);
-        ctx.beginPath();
-        ctx.arc(cx + Math.cos(nodeAngle) * nr, cy + Math.sin(nodeAngle) * nr, state.isPlaying ? 2.5 + bands.mid * 2 : 2, 0, Math.PI * 2);
-        ctx.fillStyle = getAccentColor();
-        ctx.globalAlpha = state.isPlaying ? 0.85 : 0.35;
-        ctx.fill();
-      }
       ctx.restore();
     });
   }
@@ -925,13 +1052,13 @@
 
     const layers = state.sensory === "wave"
       ? [
-          { freq: 0.018, speed: 0.0038, amp: 10 + 20 * bands.bass, alpha: 0.9, width: 2.1 },
-          { freq: 0.026, speed: -0.003, amp: 7 + 16 * bands.mid, alpha: 0.48, width: 1.5 },
-          { freq: 0.034, speed: 0.0052, amp: 5 + 12 * bands.treble, alpha: 0.24, width: 1.1 }
+          { freq: 0.018, speed: 0.0038, amp: 10 + 19 * bands.bass, alpha: 0.9, width: 2.1 },
+          { freq: 0.026, speed: -0.003, amp: 7 + 15 * bands.mid, alpha: 0.48, width: 1.5 },
+          { freq: 0.034, speed: 0.0052, amp: 5 + 11 * bands.treble, alpha: 0.24, width: 1.1 }
         ]
       : [
-          { freq: 0.016, speed: 0.0024, amp: 6 + 10 * bands.bass, alpha: 0.65, width: 1.8 },
-          { freq: 0.024, speed: -0.002, amp: 4 + 8 * bands.mid, alpha: 0.3, width: 1.2 }
+          { freq: 0.016, speed: 0.0024, amp: 6 + 9 * bands.bass, alpha: 0.65, width: 1.8 },
+          { freq: 0.024, speed: -0.002, amp: 4 + 7 * bands.mid, alpha: 0.3, width: 1.2 }
         ];
 
     layers.forEach((layer, idx) => {
@@ -954,12 +1081,14 @@
 
   function drawStaticAnimations() {
     const idleBands = { bass: 0.14, mid: 0.12, treble: 0.1 };
+    updateVocalEnergy(idleBands);
     drawOrbitalResonance(0, idleBands);
     drawSilkWaveAndParticles(0, idleBands);
   }
 
   function startAnimationLoop() {
     window.cancelAnimationFrame(state.rafId);
+    state.lastFrameTs = performance.now();
     if (state.reducedMotion) {
       drawStaticAnimations();
       return;
@@ -969,7 +1098,14 @@
         drawStaticAnimations();
         return;
       }
+      const dt = Math.min(60, ts - (state.lastFrameTs || ts));
+      state.lastFrameTs = ts;
+      if (!state.isScratching) {
+        state.vinylAngle = (state.vinylAngle + dt * 0.028) % 36000;
+        dom.vinylPlatter.style.transform = `rotate(${state.vinylAngle.toFixed(1)}deg)`;
+      }
       const bands = sampleAudioBands(ts);
+      updateVocalEnergy(bands);
       drawOrbitalResonance(ts, bands);
       drawSilkWaveAndParticles(ts, bands);
       state.rafId = window.requestAnimationFrame(tick);
@@ -1002,13 +1138,9 @@
     utterance.rate = SPEEDS[state.speedIndex];
 
     utterance.onend = () => {
-      if (state.isPlaying && state.playbackMode === "speech") {
-        speakBeat(index + 1);
-      }
+      if (state.isPlaying && state.playbackMode === "speech") speakBeat(index + 1);
     };
-    utterance.onerror = () => {
-      if (state.isPlaying) stopPlayback();
-    };
+    utterance.onerror = () => { if (state.isPlaying) stopPlayback(); };
 
     state.speechTicker = window.setInterval(() => {
       if (!state.isPlaying) return;
@@ -1061,7 +1193,7 @@
 
   function stopPlayback() {
     pausePlayback();
-    dom.visStatus.textContent = "LOUNGE READY";
+    dom.visStatus.textContent = "SPIN DIAL TO SCRUB";
   }
 
   function togglePlayback() {
@@ -1138,14 +1270,10 @@
     dom.speedBtn.textContent = `${speed}x`;
     safeWriteJSON(STORAGE_KEYS.speed, state.speedIndex);
 
-    if (state.playbackMode === "mp3") {
-      dom.audioEl.playbackRate = speed;
-    } else if (state.isPlaying) {
-      speakBeat(state.activeBeatIndex);
-    }
+    if (state.playbackMode === "mp3") dom.audioEl.playbackRate = speed;
+    else if (state.isPlaying) speakBeat(state.activeBeatIndex);
   }
 
-  // Automatic 85% completion trigger
   function autoMarkCompleted(bookId) {
     const completed = safeReadJSON(STORAGE_KEYS.completed, []);
     if (!completed.includes(bookId)) {
@@ -1158,28 +1286,51 @@
     }
   }
 
-  // Feature 4: Procedural Studio Soundscape Mixer (Web Audio API, 0 KB external audio)
+  // Feature 2: Spatial Binaural Studio Soundscapes Shifting with Scroll
   function stopAmbienceAudio() {
     state.ambienceNodes.forEach((n) => {
       try { if (n.stop) n.stop(); n.disconnect(); } catch { /* ignore */ }
     });
     state.ambienceNodes = [];
+    state.ambiencePanner = null;
+    state.ambienceFilter = null;
+  }
+
+  function updateScrollSpatialPan() {
+    if (!state.ambienceCtx || !state.ambiencePanner || !state.binauralEnabled) return;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    const pan = (ratio - 0.5) * 0.72; // -0.36 left -> +0.36 right
+    try {
+      state.ambiencePanner.pan.setTargetAtTime(pan, state.ambienceCtx.currentTime, 0.08);
+      if (state.ambienceFilter) {
+        const baseFreq = state.ambienceMode === "rain" ? 760 : (state.ambienceMode === "vinyl" ? 380 : 210);
+        state.ambienceFilter.frequency.setTargetAtTime(baseFreq + ratio * 220, state.ambienceCtx.currentTime, 0.12);
+      }
+    } catch { /* ignore */ }
   }
 
   function startAmbienceAudio(mode) {
     stopAmbienceAudio();
     if (mode === "off") return;
     try {
-      const AudioCtx = window.AudioCtx || window.AudioContext || window.webkitAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       if (!state.ambienceCtx) state.ambienceCtx = new AudioCtx();
       const ctx = state.ambienceCtx;
       if (ctx.state === "suspended") ctx.resume();
 
-      const gain = ctx.createGain();
-      gain.gain.value = state.ambienceVol;
-      gain.connect(ctx.destination);
-      state.ambienceGain = gain;
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = state.ambienceVol;
+      masterGain.connect(ctx.destination);
+      state.ambienceGain = masterGain;
+
+      const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if (panner) {
+        panner.connect(masterGain);
+        state.ambiencePanner = panner;
+      }
+      const destNode = panner || masterGain;
 
       const sampleRate = ctx.sampleRate;
       const length = sampleRate * 3;
@@ -1210,13 +1361,35 @@
       filter.type = mode === "rain" ? "bandpass" : "lowpass";
       filter.frequency.value = mode === "rain" ? 880 : (mode === "vinyl" ? 420 : 240);
       if (mode === "rain") filter.Q.value = 0.6;
+      state.ambienceFilter = filter;
 
       src.connect(filter);
-      filter.connect(gain);
+      filter.connect(destNode);
       src.start();
-      state.ambienceNodes.push(src, filter, gain);
+      state.ambienceNodes.push(src, filter, masterGain);
+      if (panner) state.ambienceNodes.push(panner);
+
+      // Gentle 6 Hz Theta Binaural Focus Bed (174 Hz L / 180 Hz R)
+      if (state.binauralEnabled && ctx.createChannelMerger) {
+        const merger = ctx.createChannelMerger(2);
+        const oscL = ctx.createOscillator();
+        const oscR = ctx.createOscillator();
+        const binGain = ctx.createGain();
+        oscL.frequency.value = 174;
+        oscR.frequency.value = 180;
+        binGain.gain.value = 0.045;
+        oscL.connect(merger, 0, 0);
+        oscR.connect(merger, 0, 1);
+        merger.connect(binGain);
+        binGain.connect(masterGain);
+        oscL.start();
+        oscR.start();
+        state.ambienceNodes.push(oscL, oscR, merger, binGain);
+      }
+
+      updateScrollSpatialPan();
     } catch {
-      showToast("Ambience mixer unavailable in this browser.");
+      showToast("Spatial ambience unavailable in this browser.");
     }
   }
 
@@ -1229,7 +1402,7 @@
     startAmbienceAudio(mode);
   }
 
-  // Feature 2b: Export Typography-Led Spark Card PNG
+  // Export Spark PNG Card
   function exportSparkCardPng(spark) {
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
@@ -1237,18 +1410,15 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Warm obsidian card background
-    ctx.fillStyle = "#12110E";
+    ctx.fillStyle = "#12100C";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Subtle radial top accent from book cover palette
     const grad = ctx.createRadialGradient(840, 220, 40, 840, 220, 650);
-    grad.addColorStop(0, "rgba(224, 176, 56, 0.22)");
-    grad.addColorStop(1, "rgba(18, 17, 14, 0)");
+    grad.addColorStop(0, "rgba(224, 176, 56, 0.24)");
+    grad.addColorStop(1, "rgba(18, 16, 12, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Editorial gold border
     ctx.strokeStyle = "#E0B038";
     ctx.lineWidth = 3;
     ctx.strokeRect(56, 56, canvas.width - 112, canvas.height - 112);
@@ -1257,8 +1427,7 @@
     ctx.font = "600 26px Consolas, monospace";
     ctx.fillText("VK SUMMARY · SAVED SPARK", 110, 145);
 
-    // Large quote text wrapping
-    ctx.fillStyle = "#F4EFE6";
+    ctx.fillStyle = "#F0E6D2";
     ctx.font = "italic 52px Georgia, serif";
     const words = `"${spark.insight}"`.split(" ");
     const lines = [];
@@ -1267,10 +1436,7 @@
     for (const word of words) {
       const test = `${line} ${word}`.trim();
       if (ctx.measureText(test).width <= maxW || !line) line = test;
-      else {
-        lines.push(line);
-        line = word;
-      }
+      else { lines.push(line); line = word; }
     }
     if (line) lines.push(line);
 
@@ -1280,19 +1446,18 @@
       y += 74;
     }
 
-    // Footer attribution
-    ctx.strokeStyle = "rgba(244, 239, 230, 0.16)";
+    ctx.strokeStyle = "rgba(240, 230, 210, 0.16)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(110, 1090);
     ctx.lineTo(canvas.width - 110, 1090);
     ctx.stroke();
 
-    ctx.fillStyle = "#F4EFE6";
+    ctx.fillStyle = "#F0E6D2";
     ctx.font = "bold 34px Georgia, serif";
     ctx.fillText(spark.bookTitle, 110, 1155);
 
-    ctx.fillStyle = "#A69F91";
+    ctx.fillStyle = "#B0A38B";
     ctx.font = "28px Segoe UI, sans-serif";
     ctx.fillText(`By ${spark.author}`, 110, 1200);
 
@@ -1318,7 +1483,7 @@
 
     if (!sparks.length) {
       const empty = document.createElement("p");
-      empty.textContent = "Tap any sentence while reading or listening to clip a quote and timestamp here.";
+      empty.textContent = "Tap any sentence while listening to orbit it in your 3D Mind Palace and clip it here.";
       dom.sparksList.appendChild(empty);
       return;
     }
@@ -1354,9 +1519,7 @@
         playClipBtn.addEventListener("click", () => {
           dom.sparksDialog.close();
           const targetBook = state.books.find((b) => b.id === spark.bookId);
-          if (targetBook && state.currentBook?.id !== targetBook.id) {
-            renderBook(targetBook);
-          }
+          if (targetBook && state.currentBook?.id !== targetBook.id) renderBook(targetBook);
           if (state.playbackMode === "mp3") {
             const total = getTotalAudioDuration();
             applyMp3SeekRatio(spark.timestampSec / Math.max(1, total));
@@ -1450,15 +1613,75 @@
     });
   }
 
-  // Feature 5: Cross-Book Idea Constellation
-  function renderConstellation() {
-    const svg = dom.constellationSvg;
-    const ns = "http://www.w3.org/2000/svg";
-    svg.replaceChildren();
-    dom.constellationLegend.replaceChildren();
+  // Feature 1: 3D WebGL "Mind Palace" Constellation
+  function initWebGLPalace() {
+    if (state.palaceGl) return true;
+    const canvas = dom.palaceWebglCanvas;
+    const gl = canvas.getContext("webgl", { alpha: true, antialias: true });
+    if (!gl) return false;
 
+    const vsSrc = `
+      attribute vec3 aPos;
+      attribute vec4 aCol;
+      attribute float aSize;
+      varying vec4 vCol;
+      void main() {
+        gl_Position = vec4(aPos, 1.0);
+        gl_PointSize = aSize;
+        vCol = aCol;
+      }
+    `;
+    const fsSrc = `
+      precision mediump float;
+      varying vec4 vCol;
+      uniform float uIsPoint;
+      void main() {
+        if (uIsPoint > 0.5) {
+          float d = distance(gl_PointCoord, vec2(0.5, 0.5));
+          if (d > 0.5) discard;
+          float glow = smoothstep(0.5, 0.08, d);
+          gl_FragColor = vec4(vCol.rgb, vCol.a * glow);
+        } else {
+          gl_FragColor = vCol;
+        }
+      }
+    `;
+
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+    state.palaceGl = gl;
+    state.palaceProgram = {
+      prog,
+      posBuf: gl.createBuffer(),
+      colBuf: gl.createBuffer(),
+      sizeBuf: gl.createBuffer(),
+      aPos: gl.getAttribLocation(prog, "aPos"),
+      aCol: gl.getAttribLocation(prog, "aCol"),
+      aSize: gl.getAttribLocation(prog, "aSize"),
+      uIsPoint: gl.getUniformLocation(prog, "uIsPoint")
+    };
+    return true;
+  }
+
+  function buildMindPalaceGraph() {
     const books = state.books.slice(0, 8);
+    const sparks = safeReadJSON(STORAGE_KEYS.sparks, []);
     const conceptMap = new Map();
+
     books.forEach((b) => {
       (b.mentalModels || [b.category]).forEach((m) => {
         if (!conceptMap.has(m)) conceptMap.set(m, []);
@@ -1466,126 +1689,279 @@
       });
     });
 
-    // Prioritize concepts shared across books
     const concepts = [...conceptMap.entries()]
       .sort((a, b) => b[1].length - a[1].length)
       .slice(0, 6)
       .map(([name]) => name);
 
-    const cx = 320;
-    const cy = 170;
-    const conceptCoords = new Map();
+    const nodes = [];
+    const edges = [];
+    const nodeById = new Map();
+
+    // Central concept anchors in 3D sphere
     concepts.forEach((name, idx) => {
-      const ang = (idx / Math.max(1, concepts.length)) * Math.PI * 2 - Math.PI / 2;
-      conceptCoords.set(name, { x: cx + Math.cos(ang) * 78, y: cy + Math.sin(ang) * 62 });
+      const phi = Math.acos(1 - (2 * (idx + 0.5)) / Math.max(1, concepts.length));
+      const theta = Math.PI * (1 + Math.sqrt(5)) * idx;
+      const r = 0.52;
+      const node = {
+        id: `concept:${name}`,
+        kind: "concept",
+        label: name,
+        x: r * Math.sin(phi) * Math.cos(theta),
+        y: r * Math.cos(phi) * 0.75,
+        z: r * Math.sin(phi) * Math.sin(theta),
+        color: [0.92, 0.72, 0.25, 0.92],
+        size: 16,
+        concepts: [name]
+      };
+      nodes.push(node);
+      nodeById.set(node.id, node);
     });
 
-    const bookCoords = new Map();
-    books.forEach((b, idx) => {
-      const ang = (idx / Math.max(1, books.length)) * Math.PI * 2 - Math.PI / 4;
-      bookCoords.set(b.id, { x: cx + Math.cos(ang) * 215, y: cy + Math.sin(ang) * 124, book: b });
-    });
+    // Book planets in outer 3D ring
+    books.forEach((book, idx) => {
+      const ang = (idx / Math.max(1, books.length)) * Math.PI * 2;
+      const elev = Math.sin(idx * 1.7) * 0.45;
+      const node = {
+        id: `book:${book.id}`,
+        kind: "book",
+        label: book.title,
+        book,
+        x: Math.cos(ang) * 1.05,
+        y: elev,
+        z: Math.sin(ang) * 1.05,
+        color: [0.96, 0.92, 0.84, 1.0],
+        size: 24,
+        concepts: book.mentalModels || []
+      };
+      nodes.push(node);
+      nodeById.set(node.id, node);
 
-    const accent = getAccentColor();
-
-    // Draw connection lines
-    books.forEach((b) => {
-      const bp = bookCoords.get(b.id);
-      (b.mentalModels || []).forEach((m) => {
-        const cp = conceptCoords.get(m);
-        if (!cp) return;
-        const highlighted = !state.selectedConcept || state.selectedConcept === m;
-        const line = document.createElementNS(ns, "line");
-        line.setAttribute("x1", String(bp.x));
-        line.setAttribute("y1", String(bp.y));
-        line.setAttribute("x2", String(cp.x));
-        line.setAttribute("y2", String(cp.y));
-        line.setAttribute("stroke", highlighted ? accent : "#555");
-        line.setAttribute("stroke-opacity", highlighted ? (state.selectedConcept === m ? "0.85" : "0.35") : "0.1");
-        line.setAttribute("stroke-width", state.selectedConcept === m ? "2" : "1.2");
-        svg.appendChild(line);
+      (book.mentalModels || []).forEach((m) => {
+        const cNode = nodeById.get(`concept:${m}`);
+        if (cNode) edges.push([node, cNode, m]);
       });
     });
 
-    // Draw concept nodes
+    // Saved Sparks physically orbiting their parent Book Planet
+    sparks.slice(0, 14).forEach((spark, idx) => {
+      const parent = nodeById.get(`book:${spark.bookId}`);
+      if (!parent) return;
+      const node = {
+        id: `spark:${spark.key}`,
+        kind: "spark",
+        label: spark.insight.slice(0, 26) + (spark.insight.length > 26 ? "…" : ""),
+        spark,
+        parent,
+        orbitRadius: 0.26 + (idx % 3) * 0.07,
+        orbitSpeed: 0.0007 + (idx % 4) * 0.00025,
+        orbitPhase: idx * 1.35,
+        x: parent.x,
+        y: parent.y,
+        z: parent.z,
+        color: [0.94, 0.75, 0.24, 0.95],
+        size: 12,
+        concepts: parent.concepts
+      };
+      nodes.push(node);
+      edges.push([node, parent, null]);
+    });
+
+    state.palaceNodes = nodes;
+    state.palaceEdges = edges;
+
+    // Render Concept Filter Chips + HUD buttons
+    dom.constellationLegend.replaceChildren();
     concepts.forEach((name) => {
-      const pos = conceptCoords.get(name);
-      const isSelected = state.selectedConcept === name;
-      const g = document.createElementNS(ns, "g");
-      g.style.cursor = "pointer";
-
-      const circle = document.createElementNS(ns, "circle");
-      circle.setAttribute("cx", String(pos.x));
-      circle.setAttribute("cy", String(pos.y));
-      circle.setAttribute("r", isSelected ? "10" : "7");
-      circle.setAttribute("fill", isSelected ? accent : "#1F1C17");
-      circle.setAttribute("stroke", accent);
-      circle.setAttribute("stroke-width", "1.6");
-
-      const label = document.createElementNS(ns, "text");
-      label.setAttribute("x", String(pos.x));
-      label.setAttribute("y", String(pos.y - 12));
-      label.setAttribute("text-anchor", "middle");
-      label.setAttribute("fill", isSelected ? accent : "#A69F91");
-      label.setAttribute("font-size", "10");
-      label.setAttribute("font-family", "Consolas, monospace");
-      label.textContent = name;
-
-      g.append(circle, label);
-      g.addEventListener("click", () => {
-        state.selectedConcept = state.selectedConcept === name ? null : name;
-        renderConstellation();
-      });
-      svg.appendChild(g);
-
       const chip = document.createElement("button");
       chip.type = "button";
-      chip.className = `concept-chip${isSelected ? " active" : ""}`;
+      chip.className = `concept-chip${state.selectedConcept === name ? " active" : ""}`;
       chip.textContent = `${name} (${conceptMap.get(name).length})`;
       chip.addEventListener("click", () => {
         state.selectedConcept = state.selectedConcept === name ? null : name;
-        renderConstellation();
+        buildMindPalaceGraph();
       });
       dom.constellationLegend.appendChild(chip);
     });
 
-    // Draw book nodes
-    books.forEach((b) => {
-      const bp = bookCoords.get(b.id);
-      const connected = !state.selectedConcept || (b.mentalModels || []).includes(state.selectedConcept);
-      const g = document.createElementNS(ns, "g");
-      g.style.cursor = "pointer";
-      g.setAttribute("opacity", connected ? "1" : "0.28");
-
-      const rect = document.createElementNS(ns, "rect");
-      rect.setAttribute("x", String(bp.x - 56));
-      rect.setAttribute("y", String(bp.y - 16));
-      rect.setAttribute("width", "112");
-      rect.setAttribute("height", "32");
-      rect.setAttribute("rx", "16");
-      rect.setAttribute("fill", "#161411");
-      rect.setAttribute("stroke", connected ? accent : "#444");
-      rect.setAttribute("stroke-width", "1.4");
-
-      const label = document.createElementNS(ns, "text");
-      label.setAttribute("x", String(bp.x));
-      label.setAttribute("y", String(bp.y + 4));
-      label.setAttribute("text-anchor", "middle");
-      label.setAttribute("fill", "#F4EFE6");
-      label.setAttribute("font-size", "11");
-      label.setAttribute("font-family", "Georgia, serif");
-      label.textContent = b.title.length > 16 ? `${b.title.slice(0, 15)}…` : b.title;
-
-      g.append(rect, label);
-      g.addEventListener("click", () => {
+    dom.palaceHud.replaceChildren();
+    state.palaceHudMap.clear();
+    nodes.forEach((n) => {
+      if (n.kind === "concept") return;
+      const tag = document.createElement("button");
+      tag.type = "button";
+      tag.className = `palace-node-tag${n.kind === "spark" ? " is-spark" : ""}`;
+      tag.textContent = n.label;
+      tag.addEventListener("click", () => {
         dom.archiveDialog.close();
-        renderBook(b);
+        if (n.kind === "book") {
+          renderBook(n.book);
+        } else if (n.kind === "spark") {
+          const target = state.books.find((b) => b.id === n.spark.bookId);
+          if (target && state.currentBook?.id !== target.id) renderBook(target);
+          if (state.playbackMode === "mp3") {
+            applyMp3SeekRatio((n.spark.timestampSec || 0) / Math.max(1, getTotalAudioDuration()));
+            startPlayback();
+          } else {
+            jumpToBeat(n.spark.beatIndex || 0, true);
+          }
+        }
       });
-      svg.appendChild(g);
+      dom.palaceHud.appendChild(tag);
+      state.palaceHudMap.set(n.id, tag);
     });
   }
 
-  // Feature 3: 24-Hour Spaced-Repetition Streak Gate
+  function project3D(x, y, z) {
+    const cy = Math.cos(state.palaceCamYaw);
+    const sy = Math.sin(state.palaceCamYaw);
+    const cp = Math.cos(state.palaceCamPitch);
+    const sp = Math.sin(state.palaceCamPitch);
+
+    const rx = x * cy - z * sy;
+    const rz1 = x * sy + z * cy;
+    const ry = y * cp - rz1 * sp;
+    const rz = y * sp + rz1 * cp;
+
+    const camDist = 2.9 / state.palaceZoom;
+    const denom = Math.max(0.4, camDist + rz);
+    const scale = 2.15 / denom;
+    return { ndcX: rx * scale * 0.62, ndcY: ry * scale, depth: denom, scale };
+  }
+
+  function renderMindPalaceLoop(ts) {
+    if (!dom.archiveDialog.open || dom.archivePalacePane.classList.contains("hidden")) {
+      state.palaceRafId = null;
+      return;
+    }
+
+    if (!state.reducedMotion) {
+      state.palaceCamYaw += 0.0018;
+    }
+
+    state.palaceNodes.forEach((n) => {
+      if (n.kind === "spark" && n.parent) {
+        const a = n.orbitPhase + (state.reducedMotion ? 0 : ts * n.orbitSpeed);
+        n.x = n.parent.x + Math.cos(a) * n.orbitRadius;
+        n.y = n.parent.y + Math.sin(a * 1.4) * (n.orbitRadius * 0.45);
+        n.z = n.parent.z + Math.sin(a) * n.orbitRadius;
+      }
+      n.proj = project3D(n.x, n.y, n.z);
+    });
+
+    if (initWebGLPalace()) {
+      const gl = state.palaceGl;
+      const p = state.palaceProgram;
+      gl.viewport(0, 0, dom.palaceWebglCanvas.width, dom.palaceWebglCanvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      // Draw Magnetic Edges
+      const linePos = [];
+      const lineCol = [];
+      state.palaceEdges.forEach(([a, b, concept]) => {
+        const highlighted = !state.selectedConcept || (concept && state.selectedConcept === concept) ||
+          (a.concepts && a.concepts.includes(state.selectedConcept));
+        const alpha = highlighted ? (state.selectedConcept ? 0.72 : 0.32) : 0.06;
+        linePos.push(a.proj.ndcX, a.proj.ndcY, 0, b.proj.ndcX, b.proj.ndcY, 0);
+        lineCol.push(0.88, 0.69, 0.22, alpha, 0.88, 0.69, 0.22, alpha);
+      });
+
+      if (linePos.length) {
+        gl.uniform1f(p.uIsPoint, 0.0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, p.posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(linePos), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(p.aPos);
+        gl.vertexAttribPointer(p.aPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, p.colBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lineCol), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(p.aCol);
+        gl.vertexAttribPointer(p.aCol, 4, gl.FLOAT, false, 0, 0);
+
+        gl.disableVertexAttribArray(p.aSize);
+        gl.vertexAttrib1f(p.aSize, 1.0);
+        gl.drawArrays(gl.LINES, 0, linePos.length / 3);
+      }
+
+      // Draw 3D Nodes
+      const ptPos = [];
+      const ptCol = [];
+      const ptSize = [];
+      state.palaceNodes.forEach((n) => {
+        const active = !state.selectedConcept || (n.concepts && n.concepts.includes(state.selectedConcept));
+        ptPos.push(n.proj.ndcX, n.proj.ndcY, 0);
+        ptCol.push(n.color[0], n.color[1], n.color[2], active ? n.color[3] : 0.18);
+        ptSize.push(n.size * n.proj.scale * 1.65);
+      });
+
+      gl.uniform1f(p.uIsPoint, 1.0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.posBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ptPos), gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(p.aPos);
+      gl.vertexAttribPointer(p.aPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.colBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ptCol), gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(p.aCol);
+      gl.vertexAttribPointer(p.aCol, 4, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.sizeBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ptSize), gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(p.aSize);
+      gl.vertexAttribPointer(p.aSize, 1, gl.FLOAT, false, 0, 0);
+
+      gl.drawArrays(gl.POINTS, 0, state.palaceNodes.length);
+    }
+
+    // Update interactive HTML HUD tag coordinates
+    state.palaceNodes.forEach((n) => {
+      const tag = state.palaceHudMap.get(n.id);
+      if (!tag || !n.proj) return;
+      const leftPct = (n.proj.ndcX * 0.5 + 0.5) * 100;
+      const topPct = (-n.proj.ndcY * 0.5 + 0.5) * 100;
+      tag.style.left = `${leftPct.toFixed(1)}%`;
+      tag.style.top = `${topPct.toFixed(1)}%`;
+      tag.style.zIndex = String(Math.round(100 - n.proj.depth * 10));
+      const active = !state.selectedConcept || (n.concepts && n.concepts.includes(state.selectedConcept));
+      tag.classList.toggle("is-dimmed", !active);
+    });
+
+    state.palaceRafId = window.requestAnimationFrame(renderMindPalaceLoop);
+  }
+
+  function bindMindPalaceOrbit() {
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    dom.palaceWebglCanvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      dom.palaceWebglCanvas.setPointerCapture(e.pointerId);
+    });
+
+    dom.palaceWebglCanvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      state.palaceCamYaw += dx * 0.008;
+      state.palaceCamPitch = Math.max(-1.1, Math.min(1.1, state.palaceCamPitch + dy * 0.008));
+    });
+
+    const stopOrbit = () => { dragging = false; };
+    dom.palaceWebglCanvas.addEventListener("pointerup", stopOrbit);
+    dom.palaceWebglCanvas.addEventListener("pointercancel", stopOrbit);
+    dom.palaceWebglCanvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      state.palaceZoom = Math.max(0.65, Math.min(1.65, state.palaceZoom - e.deltaY * 0.001));
+    }, { passive: false });
+  }
+
+  // 24-Hour Spaced-Repetition Streak Gate
   function openStreakGate(targetBook) {
     const card = (targetBook.flashcards && targetBook.flashcards[0]) || {
       prompt: `What is one idea from "${targetBook.title}" you can still recall today?`,
@@ -1605,13 +1981,12 @@
   function closeStreakGate(incrementStreak) {
     dom.streakGate.classList.add("hidden");
     dom.editionView.classList.remove("hidden");
-    const todayIso = new Date().toISOString().slice(0, 10);
-    safeWriteJSON(STORAGE_KEYS.lastCheckInDate, todayIso);
+    safeWriteJSON(STORAGE_KEYS.lastCheckInDate, new Date().toISOString().slice(0, 10));
     if (incrementStreak) {
       const current = Number(safeReadJSON(STORAGE_KEYS.streakCount, 0)) || 0;
       safeWriteJSON(STORAGE_KEYS.streakCount, current + 1);
       refreshStatsUI();
-      showToast("Streak ignited! Today's edition unlocked.");
+      showToast("Journal aged & streak ignited!");
     }
   }
 
@@ -1699,7 +2074,7 @@
           const found = state.books.find((b) => b.id === todayData.bookId);
           if (found) chosen = found;
         }
-      } catch { /* default to newest */ }
+      } catch { /* default newest */ }
 
       renderBook(chosen);
       checkStreakGate(chosen);
@@ -1729,13 +2104,13 @@
       btn.addEventListener("click", () => setSensoryState(btn.dataset.sensory));
     });
 
-    // Deck controls
     dom.deckFlipBtn.addEventListener("click", flipDeckCard);
     dom.deckAgainBtn.addEventListener("click", () => swipeDeckCard("left"));
     dom.deckGotBtn.addEventListener("click", () => swipeDeckCard("right"));
     bindDeckGestures();
+    bindVinylDial();
+    bindMindPalaceOrbit();
 
-    // Streak Gate controls
     dom.gateRevealBtn.addEventListener("click", () => {
       dom.gateAnswerBox.classList.remove("hidden");
       dom.gateRevealBtn.classList.add("hidden");
@@ -1749,34 +2124,38 @@
       if (sample) openStreakGate(sample);
     });
 
-    // Ambience Mixer
-    dom.ambienceToggleBtn.addEventListener("click", () => {
-      dom.ambiencePopover.classList.toggle("hidden");
-    });
-    dom.closeAmbienceBtn.addEventListener("click", () => {
-      dom.ambiencePopover.classList.add("hidden");
-    });
+    dom.ambienceToggleBtn.addEventListener("click", () => dom.ambiencePopover.classList.toggle("hidden"));
+    dom.closeAmbienceBtn.addEventListener("click", () => dom.ambiencePopover.classList.add("hidden"));
     document.querySelectorAll(".ambience-opt").forEach((btn) => {
       btn.addEventListener("click", () => setAmbienceMode(btn.dataset.ambience));
+    });
+    dom.binauralToggle.addEventListener("change", (e) => {
+      state.binauralEnabled = Boolean(e.target.checked);
+      if (state.ambienceMode !== "off") startAmbienceAudio(state.ambienceMode);
     });
     dom.ambienceVolume.addEventListener("input", (e) => {
       state.ambienceVol = Number(e.target.value);
       if (state.ambienceGain) state.ambienceGain.gain.value = state.ambienceVol;
     });
 
-    // Library Grid / Constellation toggle
+    window.addEventListener("scroll", updateScrollSpatialPan, { passive: true });
+
+    dom.libViewPalace.addEventListener("click", () => {
+      dom.libViewPalace.classList.add("active");
+      dom.libViewGrid.classList.remove("active");
+      dom.archivePalacePane.classList.remove("hidden");
+      dom.archiveGridPane.classList.add("hidden");
+      buildMindPalaceGraph();
+      window.cancelAnimationFrame(state.palaceRafId);
+      state.palaceRafId = window.requestAnimationFrame(renderMindPalaceLoop);
+    });
+
     dom.libViewGrid.addEventListener("click", () => {
       dom.libViewGrid.classList.add("active");
-      dom.libViewConstellation.classList.remove("active");
+      dom.libViewPalace.classList.remove("active");
       dom.archiveGridPane.classList.remove("hidden");
-      dom.archiveConstellationPane.classList.add("hidden");
-    });
-    dom.libViewConstellation.addEventListener("click", () => {
-      dom.libViewConstellation.classList.add("active");
-      dom.libViewGrid.classList.remove("active");
-      dom.archiveGridPane.classList.add("hidden");
-      dom.archiveConstellationPane.classList.remove("hidden");
-      renderConstellation();
+      dom.archivePalacePane.classList.add("hidden");
+      window.cancelAnimationFrame(state.palaceRafId);
     });
 
     dom.seekSlider.addEventListener("input", (e) => {
@@ -1806,10 +2185,7 @@
       if (beatIdx !== state.activeBeatIndex) renderActiveBeat(beatIdx, true);
       updateKaraokeSpotlight(getBeatProgressForSec(cur));
 
-      // Automatic 85% completion trigger
-      if (dur > 0 && cur / dur >= 0.85) {
-        autoMarkCompleted(state.currentBook.id);
-      }
+      if (dur > 0 && cur / dur >= 0.85) autoMarkCompleted(state.currentBook.id);
 
       if (Math.floor(cur) % 4 === 0) {
         const progress = safeReadJSON(STORAGE_KEYS.progress, {});
@@ -1826,13 +2202,18 @@
     });
 
     dom.themeToggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme");
-      applyTheme(current === "paper" ? "dark" : "paper");
+      const nextIdx = (THEMES.indexOf(state.theme) + 1) % THEMES.length;
+      applyTheme(THEMES[nextIdx]);
     });
 
     dom.openArchiveBtn.addEventListener("click", () => {
       renderArchiveList("");
       dom.archiveDialog.showModal();
+      if (!dom.archivePalacePane.classList.contains("hidden")) {
+        buildMindPalaceGraph();
+        window.cancelAnimationFrame(state.palaceRafId);
+        state.palaceRafId = window.requestAnimationFrame(renderMindPalaceLoop);
+      }
     });
 
     dom.archiveSearchInput.addEventListener("input", (e) => renderArchiveList(e.target.value));
@@ -1867,20 +2248,6 @@
         if (e.target === dlg) dlg.close();
       });
     });
-
-    if (!state.reducedMotion) {
-      dom.coverTiltCard.addEventListener("pointermove", (e) => {
-        const rect = dom.coverTiltCard.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width - 0.5;
-        const y = (e.clientY - rect.top) / rect.height - 0.5;
-        const core = dom.coverTiltCard.querySelector(".cover-core");
-        if (core) core.style.transform = `rotateY(${x * 12}deg) rotateX(${-y * 12}deg)`;
-      });
-      dom.coverTiltCard.addEventListener("pointerleave", () => {
-        const core = dom.coverTiltCard.querySelector(".cover-core");
-        if (core) core.style.transform = "";
-      });
-    }
   }
 
   function registerServiceWorker() {
@@ -1890,7 +2257,7 @@
   }
 
   function init() {
-    applyTheme(safeReadJSON(STORAGE_KEYS.theme, "dark"));
+    applyTheme(safeReadJSON(STORAGE_KEYS.theme, "midnight"));
     setSensoryState(safeReadJSON(STORAGE_KEYS.sensory, "aura"));
     const savedSpeedIdx = safeReadJSON(STORAGE_KEYS.speed, 0);
     if (Number.isInteger(savedSpeedIdx) && savedSpeedIdx >= 0 && savedSpeedIdx < SPEEDS.length) {
