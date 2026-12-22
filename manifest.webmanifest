@@ -1,13 +1,13 @@
 {
-  "name": "VK Summery — Daily Book Review & Audio",
+  "name": "VK Summery — My Book Review & Audio",
   "short_name": "VK Summery",
-  "description": "One curated book review and personal learning digest every day, with lock-screen audio and zero tracking.",
+  "description": "This is my review of the book — VK. Clean daily book review audio with lock-screen playback and zero tracking.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0B0F14",
-  "theme_color": "#0B0F14",
+  "background_color": "#0D0D0B",
+  "theme_color": "#0D0D0B",
   "icons": [
     {
       "src": "assets/icons/icon-192.png",

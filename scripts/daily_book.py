@@ -184,8 +184,8 @@ def cache_book_cover(slug: str, meta: dict[str, Any]) -> str:
         title=meta["title"],
         author=meta["author"],
         category=meta["category"],
-        bg_hex="#121821",
-        accent_hex="#2BB686",
+        bg_hex="#151411",
+        accent_hex="#E0B038",
     )
     return f"assets/covers/{slug}.png"
 
@@ -370,7 +370,7 @@ Rules:
 
 def build_spoken_script(book: dict[str, Any]) -> str:
     parts = [
-        f"Welcome to VK Summery Daily Book Review. Today I am reviewing and sharing what I learned from {book['title']}, by {book['author']}.",
+        f"Welcome to VK Summery. This is my review of the book {book['title']}, originally written by {book['author']}.",
         book.get("authorShoutout", ""),
         book.get("hook", ""),
         f"Here is the central idea. {book.get('coreThesis', '')}",
@@ -389,7 +389,7 @@ def build_spoken_script(book: dict[str, Any]) -> str:
         parts.append(lesson)
 
     parts.append(
-        f"Remember, this episode is an independent book review and personal learning reflection—not a replacement for the original work. "
+        f"Remember, this is my review of the book by VK—an independent personal learning reflection, not a replacement for the original work. "
         f"All credit belongs to {book['author']}. If these lessons helped you think sharper today, support the author by purchasing the full book using the direct link on this page."
     )
     return "\n\n".join(p.strip() for p in parts if p and p.strip())
