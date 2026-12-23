@@ -1261,6 +1261,10 @@ body.state-focus .wave-stage { opacity: 0.32; }
 .privacy-points strong { color: var(--text); }
 .privacy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem; }
 .status-msg { color: var(--accent); }
+.support-body { display: grid; justify-items: center; gap: 1.1rem; text-align: center; }
+.support-note { margin: 0; color: var(--text-muted); max-width: 44ch; font-size: 0.94rem; }
+.qr-frame { padding: 0.85rem; border-radius: var(--radius-md); background: #ffffff; border: 1px solid var(--border-strong); }
+.qr-frame img { display: block; width: 210px; height: auto; border-radius: 8px; }
 
 .toast {
   position: fixed;

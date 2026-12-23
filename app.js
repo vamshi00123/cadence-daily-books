@@ -9,6 +9,7 @@
     speed: "cadence.speed.v1",
     sensory: "vk.summary.sensory.v1",
     streakCount: "vk.summary.streakCount.v1",
+    listenDates: "vk.summary.listenDates.v1",
     lastCheckInDate: "vk.summary.lastCheckInDate.v1",
     lastReviewedBookId: "vk.summary.lastBookId.v1"
   };
@@ -161,6 +162,8 @@
     openArchiveBtn: document.getElementById("open-archive-btn"),
     openSparksBtn: document.getElementById("open-sparks-btn"),
     openPrivacyBtn: document.getElementById("open-privacy-btn"),
+    openSupportBtn: document.getElementById("open-support-btn"),
+    supportDialog: document.getElementById("support-dialog"),
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     themeLabel: document.getElementById("theme-label"),
     themeIconSun: document.getElementById("theme-icon-sun"),
@@ -329,12 +332,27 @@
   }
 
   function computeLegacyStreak(completedIds) {
-    if (!completedIds.length || !state.books.length) return 0;
-    const dates = new Set(state.books.filter((b) => completedIds.includes(b.id)).map((b) => b.date));
+    const listenDates = new Set(safeReadJSON(STORAGE_KEYS.listenDates, []));
+    state.books.filter((b) => completedIds.includes(b.id)).forEach((b) => {
+      if (b.date) listenDates.add(b.date);
+    });
+    if (!listenDates.size) return 0;
+
+    const today = new Date();
+    const toIso = (d) => d.toISOString().slice(0, 10);
+    const todayIso = toIso(today);
+    const yesterday = new Date(today.getTime() - 86400000);
+    const yesterdayIso = toIso(yesterday);
+
+    let cursor = listenDates.has(todayIso) ? today : (listenDates.has(yesterdayIso) ? yesterday : null);
+    if (!cursor) {
+      return Number(safeReadJSON(STORAGE_KEYS.streakCount, 0)) || 0;
+    }
+
     let streak = 0;
-    for (const d of [...new Set(state.books.map((b) => b.date))].sort().reverse()) {
-      if (dates.has(d)) streak += 1;
-      else break;
+    while (listenDates.has(toIso(cursor))) {
+      streak += 1;
+      cursor = new Date(cursor.getTime() - 86400000);
     }
     return streak;
   }
@@ -342,7 +360,10 @@
   function refreshStatsUI() {
     const completed = safeReadJSON(STORAGE_KEYS.completed, []);
     const sparks = safeReadJSON(STORAGE_KEYS.sparks, []);
-    const streakCount = Number(safeReadJSON(STORAGE_KEYS.streakCount, 0)) || computeLegacyStreak(completed);
+    const streakCount = Math.max(
+      computeLegacyStreak(completed),
+      Number(safeReadJSON(STORAGE_KEYS.streakCount, 0)) || 0
+    );
     dom.sparksCount.textContent = String(sparks.length);
     const patinaLabel = streakCount >= 7 ? "Aged Leather" : (streakCount >= 2 ? "Warm Patina" : "Fresh Vellum");
     dom.footerStreakLabel.textContent = `${streakCount} day streak · ${patinaLabel}`;
@@ -1276,12 +1297,18 @@
 
   function autoMarkCompleted(bookId) {
     const completed = safeReadJSON(STORAGE_KEYS.completed, []);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const listenDates = safeReadJSON(STORAGE_KEYS.listenDates, []);
+    if (!listenDates.includes(todayIso)) {
+      listenDates.push(todayIso);
+      safeWriteJSON(STORAGE_KEYS.listenDates, listenDates);
+    }
     if (!completed.includes(bookId)) {
       completed.push(bookId);
       safeWriteJSON(STORAGE_KEYS.completed, completed);
-      const currentStreak = Number(safeReadJSON(STORAGE_KEYS.streakCount, 0)) || 0;
-      safeWriteJSON(STORAGE_KEYS.streakCount, Math.max(1, currentStreak));
-      safeWriteJSON(STORAGE_KEYS.lastCheckInDate, new Date().toISOString().slice(0, 10));
+      const computed = computeLegacyStreak(completed);
+      safeWriteJSON(STORAGE_KEYS.streakCount, Math.max(1, computed));
+      safeWriteJSON(STORAGE_KEYS.lastCheckInDate, todayIso);
       refreshStatsUI();
     }
   }
@@ -2235,6 +2262,10 @@
       dom.privacyDialog.showModal();
     });
 
+    dom.openSupportBtn.addEventListener("click", () => {
+      dom.supportDialog.showModal();
+    });
+
     dom.clearLocalDataBtn.addEventListener("click", () => {
       Object.values(STORAGE_KEYS).forEach((k) => {
         try { localStorage.removeItem(k); } catch { /* ignore */ }
@@ -2250,7 +2281,7 @@
       });
     });
 
-    [dom.archiveDialog, dom.sparksDialog, dom.privacyDialog].forEach((dlg) => {
+    [dom.archiveDialog, dom.sparksDialog, dom.privacyDialog, dom.supportDialog].forEach((dlg) => {
       dlg.addEventListener("click", (e) => {
         if (e.target === dlg) dlg.close();
       });

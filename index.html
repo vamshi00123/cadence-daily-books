@@ -300,6 +300,13 @@
         <span class="footer-credit">VK Summary · Reviewed &amp; narrated by VK</span>
         <div class="footer-right">
           <span class="mono footer-streak" id="footer-streak-label">0 day streak · Fresh parchment</span>
+          <button type="button" class="privacy-shield-btn" id="open-support-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1" />
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+            </svg>
+            <span>Tip a Coffee</span>
+          </button>
           <button type="button" class="privacy-shield-btn" id="open-privacy-btn">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
@@ -476,6 +483,27 @@
       <div class="privacy-actions">
         <button type="button" class="danger-btn" id="clear-local-data-btn">Erase My Local Data</button>
         <span class="mono status-msg" id="privacy-status-msg" aria-live="polite"></span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Optional Support / UPI QR Modal (Hidden until user clicks) -->
+  <dialog id="support-dialog" class="modal-dialog" aria-labelledby="support-dialog-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono">OPTIONAL APPRECIATION</span>
+        <h2 id="support-dialog-title">Keep the Sanctuary Brewing</h2>
+      </div>
+      <button type="button" class="icon-only-btn" data-close-dialog="support-dialog" aria-label="Close support dialog">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="support-body">
+      <p class="support-note">VK Summary is free, private, and ad-free. If a morning book sparked a better idea for you, scan with any UPI app—zero pressure, always.</p>
+      <div class="qr-frame">
+        <img src="assets/upi-qr.png" alt="UPI QR code to support VK Summary" width="220" height="220" loading="lazy">
       </div>
     </div>
   </dialog>
