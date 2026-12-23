@@ -2,8 +2,11 @@ name: Daily Book Audio Edition
 
 on:
   schedule:
-    # Runs daily at 23:17 UTC (04:47 AM IST) — off-peak minute for reliable GitHub cron delivery
+    # Triple staggered off-peak schedule (4:47 AM, 5:13 AM, 5:49 AM IST)
+    # daily_book.py is idempotent: once today's book exists, later runs exit cleanly in 1s.
     - cron: "17 23 * * *"
+    - cron: "43 23 * * *"
+    - cron: "19 0 * * *"
   workflow_dispatch:
 
 permissions:
