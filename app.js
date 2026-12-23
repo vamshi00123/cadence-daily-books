@@ -163,6 +163,7 @@
     openSparksBtn: document.getElementById("open-sparks-btn"),
     openPrivacyBtn: document.getElementById("open-privacy-btn"),
     openSupportBtn: document.getElementById("open-support-btn"),
+    openSupportTopBtn: document.getElementById("open-support-top-btn"),
     supportDialog: document.getElementById("support-dialog"),
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     themeLabel: document.getElementById("theme-label"),
@@ -2263,6 +2264,10 @@
     });
 
     dom.openSupportBtn.addEventListener("click", () => {
+      dom.supportDialog.showModal();
+    });
+
+    dom.openSupportTopBtn.addEventListener("click", () => {
       dom.supportDialog.showModal();
     });
 
