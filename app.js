@@ -500,7 +500,7 @@
     dom.dockTitle.textContent = `${book.title} — ${book.author}`;
 
     if (hasMp3) {
-      dom.audioModeBadge.textContent = "STUDIO MP3 · LOCK-SCREEN";
+      if (dom.audioModeBadge) dom.audioModeBadge.textContent = "STUDIO MP3 · LOCK-SCREEN";
       updateTimeUI(0, state.totalEstimatedSeconds);
       loadMp3Source(book, sanitizedMp3);
     } else {
@@ -510,7 +510,7 @@
       }
       dom.audioEl.removeAttribute("src");
       dom.audioEl.load();
-      dom.audioModeBadge.textContent = "VOICE NARRATOR";
+      if (dom.audioModeBadge) dom.audioModeBadge.textContent = "VOICE NARRATOR";
       updateTimeUI(0, state.totalEstimatedSeconds);
     }
 
@@ -561,7 +561,7 @@
 
     const beat = state.currentBook.beats[index];
     const win = state.beatWindows[index];
-    dom.visBeatLabel.textContent = beat.phaseLabel || `BEAT 0${index + 1}`;
+    if (dom.visBeatLabel) dom.visBeatLabel.textContent = beat.phaseLabel || `BEAT 0${index + 1}`;
     dom.dockBeatNow.textContent = `${beat.phaseLabel} — ${beat.title}`;
     dom.activeBeatPhase.textContent = `${beat.phaseLabel} · ~${Math.max(1, Math.round((beat.estimatedSeconds || 90) / 60))} MIN`;
     dom.activeBeatTitle.textContent = beat.title;
@@ -846,7 +846,7 @@
       btn.querySelector(".icon-pause").classList.toggle("hidden", !playing);
     });
     dom.heroPlayLabel.textContent = playing ? "Pause Edition" : "Play Today's Edition";
-    dom.visStatus.textContent = playing ? "NOW PLAYING · SPIN TO SCRUB" : "SPIN DIAL TO SCRUB";
+    if (dom.visStatus) dom.visStatus.textContent = playing ? "NOW PLAYING · SPIN TO SCRUB" : "SPIN DIAL TO SCRUB";
   }
 
   function updateTimeUI(currentSec, totalSec) {
@@ -1224,7 +1224,7 @@
 
   function stopPlayback() {
     pausePlayback();
-    dom.visStatus.textContent = "SPIN DIAL TO SCRUB";
+    if (dom.visStatus) dom.visStatus.textContent = "SPIN DIAL TO SCRUB";
   }
 
   function togglePlayback() {
@@ -1298,7 +1298,7 @@
   function cycleSpeed() {
     state.speedIndex = (state.speedIndex + 1) % SPEEDS.length;
     const speed = SPEEDS[state.speedIndex];
-    dom.speedBtn.textContent = `${speed}x`;
+    if (dom.speedBtn) dom.speedBtn.textContent = `${speed}x`;
     safeWriteJSON(STORAGE_KEYS.speed, state.speedIndex);
 
     if (state.playbackMode === "mp3") dom.audioEl.playbackRate = speed;
