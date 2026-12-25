@@ -270,9 +270,9 @@
     if (metaTheme) {
       metaTheme.setAttribute("content", resolved === "paper" ? "#F7F4EB" : (resolved === "dark" ? "#0C0C0B" : "#12100C"));
     }
-    dom.themeLabel.textContent = THEME_LABELS[resolved];
-    dom.themeIconSun.classList.toggle("hidden", resolved === "paper");
-    dom.themeIconMoon.classList.toggle("hidden", resolved !== "paper");
+    if (dom.themeLabel) dom.themeLabel.textContent = THEME_LABELS[resolved];
+    dom.themeIconSun?.classList.toggle("hidden", resolved === "paper");
+    dom.themeIconMoon?.classList.toggle("hidden", resolved !== "paper");
     safeWriteJSON(STORAGE_KEYS.theme, resolved);
     refreshStatsUI();
     drawStaticAnimations();
