@@ -283,6 +283,12 @@
     safeWriteJSON(STORAGE_KEYS.sensory, state.sensory);
     document.body.classList.remove("state-aura", "state-wave", "state-focus");
     document.body.classList.add(`state-${state.sensory}`);
+    const focusBtn = document.getElementById("focus-toggle-btn");
+    if (focusBtn) {
+      const isFocus = state.sensory === "focus";
+      focusBtn.classList.toggle("active", isFocus);
+      focusBtn.setAttribute("aria-pressed", String(isFocus));
+    }
     document.querySelectorAll(".sensory-pill").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.sensory === state.sensory);
     });
@@ -848,11 +854,18 @@
 
   function updatePlayButtonIcons(playing) {
     [dom.heroPlayBtn, dom.dockPlayBtn].forEach((btn) => {
-      btn.querySelector(".icon-play").classList.toggle("hidden", playing);
-      btn.querySelector(".icon-pause").classList.toggle("hidden", !playing);
+      if (!btn) return;
+      btn.querySelector(".icon-play")?.classList.toggle("hidden", playing);
+      btn.querySelector(".icon-pause")?.classList.toggle("hidden", !playing);
     });
-    dom.heroPlayLabel.textContent = playing ? "Pause Edition" : "Play Today's Edition";
+    if (dom.heroPlayLabel) dom.heroPlayLabel.textContent = playing ? "Pause Edition" : "Play Today's Edition";
     if (dom.visStatus) dom.visStatus.textContent = playing ? "NOW PLAYING · SPIN TO SCRUB" : "SPIN DIAL TO SCRUB";
+    dom.audioDock?.classList.toggle("is-playing", playing);
+    const statusEl = document.getElementById("capsule-status");
+    if (statusEl) {
+      const modeLabel = state.playbackMode === "speech" ? "Voice TTS" : "Studio MP3";
+      statusEl.textContent = `${playing ? "Playing" : "Paused"} · ${modeLabel}`;
+    }
   }
 
   function updateTimeUI(currentSec, totalSec) {
@@ -2339,9 +2352,74 @@
 
   init();
 
-/* ==========================================================================
-   ULTRA-MINIMALIST READER WIRING
-   ========================================================================== */
+  function formatSpeedLabel(speed) {
+    return `${speed}x`;
+  }
+
+  /* Expandable Floating Glass Audio Capsule Controls */
+  const capsuleToggleBtn = document.getElementById("capsule-toggle-btn");
+  const capsuleMetaTrigger = document.getElementById("capsule-meta-trigger");
+  const toggleCapsuleExpanded = () => {
+    if (!dom.audioDock) return;
+    const expanded = dom.audioDock.classList.toggle("is-expanded");
+    capsuleToggleBtn?.setAttribute("aria-expanded", String(expanded));
+    capsuleToggleBtn?.setAttribute("aria-label", expanded ? "Collapse audio player controls" : "Expand audio player controls");
+  };
+  capsuleToggleBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleCapsuleExpanded();
+  });
+  capsuleMetaTrigger?.addEventListener("click", toggleCapsuleExpanded);
+
+  const ttsToggleBtn = document.getElementById("tts-toggle-btn");
+  const syncTtsPill = () => {
+    if (!ttsToggleBtn) return;
+    const isTts = state.playbackMode === "speech";
+    ttsToggleBtn.classList.toggle("active", isTts);
+    ttsToggleBtn.setAttribute("aria-pressed", String(isTts));
+    const statusEl = document.getElementById("capsule-status");
+    if (statusEl) {
+      const modeLabel = isTts ? "Voice TTS" : "Studio MP3";
+      statusEl.textContent = `${state.isPlaying ? "Playing" : "Paused"} · ${modeLabel}`;
+    }
+  };
+  ttsToggleBtn?.addEventListener("click", () => {
+    if (!state.currentBook) return;
+    const wasPlaying = state.isPlaying;
+    const hasMp3 = Boolean(sanitizeRelativeAsset(state.currentBook.audioUrl || ""));
+    if (state.playbackMode === "mp3") {
+      if (!("speechSynthesis" in window)) {
+        showToast("Voice TTS not supported in this browser.");
+        return;
+      }
+      if (wasPlaying) dom.audioEl.pause();
+      state.playbackMode = "speech";
+      showToast("Switched to Voice TTS");
+    } else if (hasMp3) {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        window.clearInterval(state.speechTicker);
+      }
+      state.playbackMode = "mp3";
+      showToast("Switched to Studio MP3");
+    } else {
+      showToast("Only Voice TTS is available for this edition.");
+      return;
+    }
+    syncTtsPill();
+    if (wasPlaying) startPlayback();
+  });
+
+  const focusToggleBtn = document.getElementById("focus-toggle-btn");
+  focusToggleBtn?.addEventListener("click", () => {
+    const next = state.sensory === "focus" ? "aura" : "focus";
+    setSensoryState(next);
+    showToast(next === "focus" ? "Focus mode enabled" : "Focus mode off");
+  });
+
+  /* ==========================================================================
+     ULTRA-MINIMALIST READER WIRING
+     ========================================================================== */
   const menuBtn = document.getElementById("quiet-menu-btn");
   const menuDropdown = document.getElementById("quiet-menu-dropdown");
   if (menuBtn && menuDropdown) {

@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261225-2">
+  <link rel="stylesheet" href="styles.css?v=20261225-3">
 </head>
 <body class="state-aura">
   <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
@@ -257,53 +257,90 @@
     </label>
   </div>
 
-  <!-- Persistent Audio Dock -->
-  <footer class="audio-dock hidden" id="audio-dock" role="region" aria-label="Audio player controls">
+  <!-- Expandable Floating Glass Audio Capsule -->
+  <footer class="audio-dock audio-capsule hidden" id="audio-dock" role="region" aria-label="Audio player controls">
     <audio id="audio-element" preload="auto"></audio>
 
-    <div class="dock-progress-wrap">
-      <input type="range" id="seek-slider" class="seek-slider" min="0" max="100" value="0" step="0.1" aria-label="Seek audio position">
+    <!-- Default Compact Pill Row -->
+    <div class="capsule-pill-row">
+      <button type="button" class="ctrl-play-btn capsule-play-btn" id="dock-play-btn" aria-label="Play or pause">
+        <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <path d="M8 5.14v14l11-7-11-7z" />
+        </svg>
+        <svg class="icon-pause hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1" />
+          <rect x="14" y="4" width="4" height="16" rx="1" />
+        </svg>
+      </button>
+
+      <div class="capsule-meta" id="capsule-meta-trigger">
+        <span class="dock-beat-now" id="dock-beat-now"></span>
+        <span class="capsule-status mono" id="capsule-status">Paused · Studio MP3</span>
+      </div>
+
+      <!-- 5-Bar Electric-Blue Audio Waveform Visualizer -->
+      <div class="capsule-wave" id="capsule-wave" aria-hidden="true">
+        <span class="capsule-bar"></span>
+        <span class="capsule-bar"></span>
+        <span class="capsule-bar"></span>
+        <span class="capsule-bar"></span>
+        <span class="capsule-bar"></span>
+      </div>
+
+      <button
+        type="button"
+        class="capsule-chevron-btn"
+        id="capsule-toggle-btn"
+        aria-expanded="false"
+        aria-controls="capsule-drawer"
+        aria-label="Expand audio player controls"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+      </button>
     </div>
 
-    <div class="dock-inner">
-      <div class="dock-track-info">
-        <img id="dock-cover" class="dock-thumb" src="" alt="" width="40" height="40">
-        <div class="dock-titles">
-          <span class="dock-book-title" id="dock-title"></span>
-          <span class="dock-beat-now mono" id="dock-beat-now"></span>
+    <!-- Expandable Spring Drawer -->
+    <div class="capsule-drawer" id="capsule-drawer">
+      <div class="capsule-drawer-inner">
+        <div class="capsule-scrubber-block">
+          <input type="range" id="seek-slider" class="seek-slider capsule-seek" min="0" max="100" value="0" step="0.1" aria-label="Seek audio position">
+          <div class="capsule-time-row">
+            <span class="time-readout mono" id="time-readout">0:00 / 0:00</span>
+          </div>
         </div>
-      </div>
 
-      <div class="dock-controls">
-        <button type="button" class="ctrl-btn" id="skip-back-btn" aria-label="Rewind 15 seconds">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
-          <span class="skip-sec mono">15</span>
-        </button>
+        <div class="capsule-bottom-row">
+          <div class="capsule-book-badge">
+            <img id="dock-cover" class="dock-thumb" src="" alt="" width="34" height="34">
+            <span class="dock-book-title" id="dock-title"></span>
+          </div>
 
-        <button type="button" class="ctrl-play-btn" id="dock-play-btn" aria-label="Play or pause">
-          <svg class="icon-play" viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
-            <path d="M8 5.14v14l11-7-11-7z" />
-          </svg>
-          <svg class="icon-pause hidden" viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true">
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-        </button>
+          <div class="capsule-skip-group">
+            <button type="button" class="ctrl-btn capsule-skip-btn" id="skip-back-btn" aria-label="Rewind 15 seconds">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span class="skip-sec mono">15</span>
+            </button>
 
-        <button type="button" class="ctrl-btn" id="skip-fwd-btn" aria-label="Forward 15 seconds">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-            <path d="M21 3v5h-5" />
-          </svg>
-          <span class="skip-sec mono">15</span>
-        </button>
-      </div>
+            <button type="button" class="ctrl-btn capsule-skip-btn" id="skip-fwd-btn" aria-label="Forward 15 seconds">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+              <span class="skip-sec mono">15</span>
+            </button>
+          </div>
 
-      <div class="dock-utilities">
-        <span class="time-readout mono" id="time-readout">0:00 / 0:00</span>
+          <div class="capsule-mode-pills">
+            <button type="button" class="capsule-pill-btn mono" id="speed-btn" aria-label="Playback speed">1x</button>
+            <button type="button" class="capsule-pill-btn mono" id="tts-toggle-btn" aria-pressed="false" aria-label="Toggle Voice TTS narrator">TTS</button>
+            <button type="button" class="capsule-pill-btn mono" id="focus-toggle-btn" aria-pressed="false" aria-label="Toggle Focus reading mode">Focus</button>
+          </div>
+        </div>
       </div>
     </div>
   </footer>
@@ -417,6 +454,6 @@
 
   <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261225-2" defer></script>
+  <script src="app.js?v=20261225-3" defer></script>
 </body>
 </html>
