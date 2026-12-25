@@ -859,7 +859,7 @@
     dom.seekSlider.value = String(pct);
     dom.timeReadout.textContent = `${formatTime(currentSec)} / ${formatTime(safeTotal)}`;
     if (dom.vinylRingFill) dom.vinylRingFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
-    dom.vinylDial.setAttribute("aria-valuenow", String(Math.round(pct)));
+    dom.vinylDial?.setAttribute("aria-valuenow", String(Math.round(pct)));
   }
 
   // Feature 4: Tactile Liquid-Glass Vinyl Dial + Micro Haptic Clicks
