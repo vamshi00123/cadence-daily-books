@@ -484,12 +484,12 @@
 
     dom.bookMetaLine.textContent = `${book.date} · ${book.category} · ${book.listenMinutes || 10} min`;
     dom.bookTitle.textContent = book.title;
-    dom.bookSubtitle.textContent = book.subtitle;
+    if (dom.bookSubtitle) dom.bookSubtitle.textContent = book.subtitle;
     dom.bookYear.textContent = book.publishedYear ? `(${book.publishedYear})` : "";
     dom.bookAuthor.textContent = book.author;
-    dom.bookAuthorShoutout.textContent = book.authorShoutout || "";
+    if (dom.bookAuthorShoutout) dom.bookAuthorShoutout.textContent = book.authorShoutout || "";
     dom.bookHook.textContent = book.hook;
-    dom.bookThesis.textContent = book.coreThesis;
+    if (dom.bookThesis) dom.bookThesis.textContent = book.coreThesis;
 
     const cover = sanitizeRelativeAsset(book.coverPath) || "assets/icons/icon-512.png";
     dom.bookCover.onload = () => extractCoverPalette(dom.bookCover);
@@ -531,6 +531,7 @@
   }
 
   function renderArcRail(book) {
+    if (!dom.arcRail) return;
     dom.arcRail.replaceChildren();
     book.beats.forEach((beat, idx) => {
       const btn = document.createElement("button");
@@ -566,6 +567,7 @@
     dom.activeBeatTitle.textContent = beat.title;
     dom.activeBeatInsight.textContent = beat.keyInsight;
 
+    if (!dom.arcRail) return;
     dom.arcRail.querySelectorAll(".arc-step").forEach((el, idx) => {
       el.classList.toggle("is-active", idx === index);
       el.classList.toggle("is-done", idx < index);
@@ -680,6 +682,7 @@
   function renderLearnedAndApply(book) {
     const review = book.whatILearned || {};
     const fallbackLessons = (book.takeaways || []).slice(0, 3).map((t) => `${t.title}: ${t.explanation}`);
+    if (!dom.learnedVerdict) return;
     dom.learnedVerdict.textContent = review.reviewVerdict || `Reviewed & narrated by VK — ${book.coreThesis}`;
     const lessons = Array.isArray(review.personalLessons) && review.personalLessons.length
       ? review.personalLessons
@@ -723,7 +726,8 @@
     dom.recallCardWrap.style.opacity = "";
 
     if (!state.deckQueue.length) {
-      dom.deckCounter.textContent = `${state.deckTotal} / ${state.deckTotal}`;
+      if (!dom.deckCounter) return;
+    dom.deckCounter.textContent = `${state.deckTotal} / ${state.deckTotal}`;
       dom.deckFrontText.textContent = "Deck complete. All key ideas locked in.";
       dom.deckBackText.textContent = "Tap 'Review again' below to reshuffle this book's index cards.";
       return;
@@ -814,8 +818,8 @@
   }
 
   function renderBuyLinks(book) {
-    dom.buyAuthorName.textContent = book.author;
-    dom.bookCopyrightNotice.textContent =
+    if (dom.buyAuthorName) dom.buyAuthorName.textContent = book.author;
+    if (dom.bookCopyrightNotice) dom.bookCopyrightNotice.textContent =
       book.copyrightNotice ||
       `Reviewed & narrated by VK. Independent commentary & reflection — original work belongs to ${book.author}.`;
     dom.buyLinksList.replaceChildren();
@@ -2317,12 +2321,10 @@
   }
 
   init();
-})();
 
 /* ==========================================================================
    ULTRA-MINIMALIST READER WIRING
    ========================================================================== */
-(() => {
   const menuBtn = document.getElementById("quiet-menu-btn");
   const menuDropdown = document.getElementById("quiet-menu-dropdown");
   if (menuBtn && menuDropdown) {
