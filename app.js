@@ -474,7 +474,7 @@
     state.speechElapsedSeconds = 0;
     state.pendingSeekRatio = null;
     state.vinylAngle = 0;
-    dom.vinylPlatter.style.transform = "rotate(0deg)";
+    if (dom.vinylPlatter) dom.vinylPlatter.style.transform = "rotate(0deg)";
     computeBeatWindows(book);
     safeWriteJSON(STORAGE_KEYS.lastReviewedBookId, book.id);
 
@@ -722,6 +722,7 @@
 
   function renderDeckCard() {
     dom.recallCardWrap.classList.remove("is-flipped");
+    if (!dom.recallCardWrap) return;
     dom.recallCardWrap.style.transform = "";
     dom.recallCardWrap.style.opacity = "";
 
@@ -798,7 +799,8 @@
       if (dx > 75) swipeDeckCard("right");
       else if (dx < -75) swipeDeckCard("left");
       else {
-        dom.recallCardWrap.style.transform = "";
+        if (!dom.recallCardWrap) return;
+    dom.recallCardWrap.style.transform = "";
         if (!moved) flipDeckCard();
       }
     };
@@ -807,7 +809,8 @@
     dom.recallCardWrap.addEventListener("pointercancel", () => {
       dragging = false;
       dom.recallCardWrap.style.transition = "";
-      dom.recallCardWrap.style.transform = "";
+      if (!dom.recallCardWrap) return;
+    dom.recallCardWrap.style.transform = "";
     });
     dom.recallCardWrap.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
@@ -855,7 +858,7 @@
     const pct = ratio * 100;
     dom.seekSlider.value = String(pct);
     dom.timeReadout.textContent = `${formatTime(currentSec)} / ${formatTime(safeTotal)}`;
-    dom.vinylRingFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+    if (dom.vinylRingFill) dom.vinylRingFill.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
     dom.vinylDial.setAttribute("aria-valuenow", String(Math.round(pct)));
   }
 
@@ -912,7 +915,7 @@
       lastAngle = curAngle;
 
       state.vinylAngle += delta;
-      dom.vinylPlatter.style.transform = `rotate(${state.vinylAngle.toFixed(1)}deg)`;
+      if (dom.vinylPlatter) dom.vinylPlatter.style.transform = `rotate(${state.vinylAngle.toFixed(1)}deg)`;
 
       accumClickDeg += Math.abs(delta);
       if (accumClickDeg >= 16) {
@@ -1133,7 +1136,7 @@
       state.lastFrameTs = ts;
       if (!state.isScratching) {
         state.vinylAngle = (state.vinylAngle + dt * 0.028) % 36000;
-        dom.vinylPlatter.style.transform = `rotate(${state.vinylAngle.toFixed(1)}deg)`;
+        if (dom.vinylPlatter) dom.vinylPlatter.style.transform = `rotate(${state.vinylAngle.toFixed(1)}deg)`;
       }
       const bands = sampleAudioBands(ts);
       updateVocalEnergy(bands);
