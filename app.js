@@ -721,8 +721,8 @@
   }
 
   function renderDeckCard() {
-    dom.recallCardWrap.classList.remove("is-flipped");
     if (!dom.recallCardWrap) return;
+    dom.recallCardWrap.classList.remove("is-flipped");
     dom.recallCardWrap.style.transform = "";
     dom.recallCardWrap.style.opacity = "";
 
@@ -742,10 +742,12 @@
   }
 
   function flipDeckCard() {
+    if (!dom.recallCardWrap) return;
     dom.recallCardWrap.classList.toggle("is-flipped");
   }
 
   function swipeDeckCard(direction) {
+    if (!dom.recallCardWrap) return;
     if (!state.deckQueue.length) {
       initRecallDeck(state.currentBook);
       return;
@@ -1438,7 +1440,7 @@
     document.querySelectorAll(".ambience-opt").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.ambience === mode);
     });
-    dom.ambienceToggleBtn.classList.toggle("active", mode !== "off");
+    dom.ambienceToggleBtn?.classList.toggle("active", mode !== "off");
     startAmbienceAudio(mode);
   }
 
@@ -2343,6 +2345,14 @@
         menuBtn.setAttribute("aria-expanded", "false");
       }
     });
+    menuDropdown.querySelectorAll("button, a").forEach((item) => {
+      item.addEventListener("click", () => {
+        if (!item.classList.contains("theme-cycle-btn")) {
+          menuDropdown.classList.add("hidden");
+          menuBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    });
   }
 
   const menuAmbienceBtn = document.getElementById("menu-ambience-btn");
@@ -2350,8 +2360,6 @@
   if (menuAmbienceBtn && ambiencePopover) {
     menuAmbienceBtn.addEventListener("click", () => {
       ambiencePopover.classList.toggle("hidden");
-      menuDropdown?.classList.add("hidden");
-      menuBtn?.setAttribute("aria-expanded", "false");
     });
   }
 
@@ -2359,8 +2367,6 @@
   const buySection = document.getElementById("buy-section");
   if (menuBuyBtn && buySection) {
     menuBuyBtn.addEventListener("click", () => {
-      menuDropdown?.classList.add("hidden");
-      menuBtn?.setAttribute("aria-expanded", "false");
       buySection.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   }
@@ -2370,13 +2376,15 @@
   const titleEl = document.getElementById("active-beat-title");
   if (beatSelect && titleEl) {
     const syncBeatSelect = () => {
-      if (!state?.book?.beats?.length) return;
-      if (beatSelect.options.length !== state.book.beats.length) {
+      const book = state?.currentBook;
+      if (!book?.beats?.length) return;
+      if (beatSelect.dataset.bookId !== book.id || beatSelect.options.length !== book.beats.length) {
+        beatSelect.dataset.bookId = book.id;
         beatSelect.innerHTML = "";
-        state.book.beats.forEach((b, idx) => {
+        book.beats.forEach((b, idx) => {
           const opt = document.createElement("option");
           opt.value = String(idx);
-          opt.textContent = `Beat ${idx + 1} of ${state.book.beats.length}: ${b.title}`;
+          opt.textContent = `Beat ${idx + 1} of ${book.beats.length}: ${b.title}`;
           beatSelect.appendChild(opt);
         });
       }
@@ -2385,8 +2393,8 @@
 
     beatSelect.addEventListener("change", () => {
       const idx = Number(beatSelect.value);
-      if (Number.isFinite(idx) && typeof selectBeat === "function") {
-        selectBeat(idx, true);
+      if (Number.isFinite(idx) && typeof jumpToBeat === "function") {
+        jumpToBeat(idx, state.isPlaying);
       }
     });
 
