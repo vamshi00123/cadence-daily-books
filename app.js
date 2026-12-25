@@ -1006,6 +1006,7 @@
 
   function drawOrbitalResonance(ts, bands) {
     const canvas = dom.orbitalCanvas;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const w = canvas.width;
@@ -1047,6 +1048,7 @@
 
   function drawSilkWaveAndParticles(ts, bands) {
     const canvas = dom.waveCanvas;
+    if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const w = canvas.width;
