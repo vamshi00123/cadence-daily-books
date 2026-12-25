@@ -2127,7 +2127,7 @@
     dom.dockPlayBtn.addEventListener("click", togglePlayback);
     dom.skipBackBtn.addEventListener("click", () => seekRelative(-15));
     dom.skipFwdBtn.addEventListener("click", () => seekRelative(15));
-    dom.speedBtn.addEventListener("click", cycleSpeed);
+    dom.speedBtn?.addEventListener("click", cycleSpeed);
     dom.retryLoadBtn.addEventListener("click", loadBooks);
 
     dom.prevBeatBtn.addEventListener("click", () => jumpToBeat(state.activeBeatIndex - 1, state.isPlaying));
@@ -2141,9 +2141,9 @@
       btn.addEventListener("click", () => setSensoryState(btn.dataset.sensory));
     });
 
-    dom.deckFlipBtn.addEventListener("click", flipDeckCard);
-    dom.deckAgainBtn.addEventListener("click", () => swipeDeckCard("left"));
-    dom.deckGotBtn.addEventListener("click", () => swipeDeckCard("right"));
+    dom.deckFlipBtn?.addEventListener("click", flipDeckCard);
+    dom.deckAgainBtn?.addEventListener("click", () => swipeDeckCard("left"));
+    dom.deckGotBtn?.addEventListener("click", () => swipeDeckCard("right"));
     bindDeckGestures();
     bindVinylDial();
     bindMindPalaceOrbit();
@@ -2161,7 +2161,7 @@
       if (sample) openStreakGate(sample);
     });
 
-    dom.ambienceToggleBtn.addEventListener("click", () => dom.ambiencePopover.classList.toggle("hidden"));
+    dom.ambienceToggleBtn?.addEventListener("click", () => dom.ambiencePopover.classList.toggle("hidden"));
     dom.closeAmbienceBtn.addEventListener("click", () => dom.ambiencePopover.classList.add("hidden"));
     document.querySelectorAll(".ambience-opt").forEach((btn) => {
       btn.addEventListener("click", () => setAmbienceMode(btn.dataset.ambience));
