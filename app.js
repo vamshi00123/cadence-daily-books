@@ -2314,3 +2314,75 @@
 
   init();
 })();
+
+/* ==========================================================================
+   ULTRA-MINIMALIST READER WIRING
+   ========================================================================== */
+(() => {
+  const menuBtn = document.getElementById("quiet-menu-btn");
+  const menuDropdown = document.getElementById("quiet-menu-dropdown");
+  if (menuBtn && menuDropdown) {
+    menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isHidden = menuDropdown.classList.toggle("hidden");
+      menuBtn.setAttribute("aria-expanded", String(!isHidden));
+    });
+    document.addEventListener("click", (e) => {
+      if (!menuDropdown.contains(e.target) && e.target !== menuBtn) {
+        menuDropdown.classList.add("hidden");
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  const menuAmbienceBtn = document.getElementById("menu-ambience-btn");
+  const ambiencePopover = document.getElementById("ambience-popover");
+  if (menuAmbienceBtn && ambiencePopover) {
+    menuAmbienceBtn.addEventListener("click", () => {
+      ambiencePopover.classList.toggle("hidden");
+      menuDropdown?.classList.add("hidden");
+      menuBtn?.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  const menuBuyBtn = document.getElementById("menu-buy-btn");
+  const buySection = document.getElementById("buy-section");
+  if (menuBuyBtn && buySection) {
+    menuBuyBtn.addEventListener("click", () => {
+      menuDropdown?.classList.add("hidden");
+      menuBtn?.setAttribute("aria-expanded", "false");
+      buySection.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  const beatSelect = document.getElementById("beat-select");
+  const phaseEl = document.getElementById("active-beat-phase");
+  const titleEl = document.getElementById("active-beat-title");
+  if (beatSelect && titleEl) {
+    const syncBeatSelect = () => {
+      if (!state?.book?.beats?.length) return;
+      if (beatSelect.options.length !== state.book.beats.length) {
+        beatSelect.innerHTML = "";
+        state.book.beats.forEach((b, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = `Beat ${idx + 1} of ${state.book.beats.length}: ${b.title}`;
+          beatSelect.appendChild(opt);
+        });
+      }
+      beatSelect.value = String(state.activeBeatIndex || 0);
+    };
+
+    beatSelect.addEventListener("change", () => {
+      const idx = Number(beatSelect.value);
+      if (Number.isFinite(idx) && typeof selectBeat === "function") {
+        selectBeat(idx, true);
+      }
+    });
+
+    const observer = new MutationObserver(syncBeatSelect);
+    if (phaseEl) observer.observe(phaseEl, { childList: true, characterData: true, subtree: true });
+    observer.observe(titleEl, { childList: true, characterData: true, subtree: true });
+    setTimeout(syncBeatSelect, 400);
+  }
+})();

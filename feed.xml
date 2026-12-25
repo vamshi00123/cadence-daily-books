@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>VK Summary</title>
+    <link>https://vk-summery.vercel.app</link>
+    <description>Daily 5-minute book reviews &amp; key takeaways, reviewed &amp; narrated by VK.</description>
+    <language>en-us</language>
+    <itunes:author>VK</itunes:author>
+    <item>
+      <title>Thinking, Fast and Slow — Daniel Kahneman</title>
+      <description>Have you ever made a snap judgment that felt completely right in the moment, only to realize later it was a total disaster? We like to think we are the captains of our own minds, but hidden forces are constantly pulling the steering wheel behind our backs.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-24-thinking-fast-and-slow-danie</link>
+      <guid isPermaLink="false">2026-12-24-thinking-fast-and-slow-danie</guid>
+      <pubDate>Thu, 24 Dec 2026 05:00:00 +0530</pubDate>
+      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-24-thinking-fast-and-slow-daniel-ka.mp3" type="audio/mpeg" length="0" />
+    </item>
+    <item>
+      <title>The Hard Thing About Hard Things — Ben Horowitz</title>
+      <description>Every management handbook tells you how to set great goals, but almost none tell you what to do when your company is three weeks away from running out of cash. In those terrifying moments, there are no silver bullets, no inspirational slogans, and no easy exits—just you, sitting alone in a dark room, forced to choose between two catastrophic options.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-23-the-hard-thing-about-hard-th</link>
+      <guid isPermaLink="false">2026-12-23-the-hard-thing-about-hard-th</guid>
+      <pubDate>Wed, 23 Dec 2026 05:00:00 +0530</pubDate>
+      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-23-the-hard-thing-about-hard-things.mp3" type="audio/mpeg" length="0" />
+    </item>
+    <item>
+      <title>Zero to One — Peter Thiel</title>
+      <description>Most people assume the future of the world will be shaped by copying what already works and tweaking it just a little bit. But real, transformative progress doesn't come from copying—it comes from inventing something entirely new.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-22-zero-to-one-peter-thiel</link>
+      <guid isPermaLink="false">2026-12-22-zero-to-one-peter-thiel</guid>
+      <pubDate>Tue, 22 Dec 2026 05:00:00 +0530</pubDate>
+      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-22-zero-to-one-peter-thiel.mp3" type="audio/mpeg" length="0" />
+    </item>
+    <item>
+      <title>Meditations — Marcus Aurelius</title>
+      <description>Picture the most powerful ruler on Earth sitting alone in a freezing military tent along the Danube frontier, writing urgent reminders to himself—not about conquering territory, but about how not to lose his temper before breakfast.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-21-meditations</link>
+      <guid isPermaLink="false">2026-12-21-meditations</guid>
+      <pubDate>Mon, 21 Dec 2026 05:00:00 +0530</pubDate>
+    </item>
+    <item>
+      <title>The Psychology of Money — Morgan Housel</title>
+      <description>How did a small-town janitor named Ronald Read quietly leave behind eight million dollars while a Harvard-educated finance executive went bankrupt in the exact same decade?</description>
+      <link>https://vk-summery.vercel.app/#2026-12-20-psychology-of-money</link>
+      <guid isPermaLink="false">2026-12-20-psychology-of-money</guid>
+      <pubDate>Sun, 20 Dec 2026 05:00:00 +0530</pubDate>
+    </item>
+    <item>
+      <title>Four Thousand Weeks — Oliver Burkeman</title>
+      <description>If you live to be eighty years old, you get roughly four thousand weeks on Earth. Yet most productivity hacks quietly promise you can squeeze infinite tasks into a brutally finite container.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-19-four-thousand-weeks</link>
+      <guid isPermaLink="false">2026-12-19-four-thousand-weeks</guid>
+      <pubDate>Sat, 19 Dec 2026 05:00:00 +0530</pubDate>
+    </item>
+  </channel>
+</rss>

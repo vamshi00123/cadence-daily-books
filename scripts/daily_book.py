@@ -192,14 +192,22 @@ def cache_book_cover(slug: str, meta: dict[str, Any]) -> str:
 
 def build_buy_links(meta: dict[str, Any]) -> list[dict[str, str]]:
     query = urllib.parse.quote_plus(f"{meta['title']} {meta['author']}")
+    amazon_tag = os.environ.get("AMAZON_AFFILIATE_TAG", "").strip()
+    bookshop_tag = os.environ.get("BOOKSHOP_AFFILIATE_TAG", "").strip()
+    bookshop_url = f"https://bookshop.org/beta-search?keywords={query}"
+    if bookshop_tag:
+        bookshop_url += f"&affiliate={urllib.parse.quote_plus(bookshop_tag)}"
+    amazon_url = f"https://www.amazon.com/s?k={query}"
+    if amazon_tag:
+        amazon_url += f"&tag={urllib.parse.quote_plus(amazon_tag)}"
     links = [
         {
             "label": "Buy on Bookshop.org",
-            "url": f"https://bookshop.org/beta-search?keywords={query}",
+            "url": bookshop_url,
         },
         {
             "label": "Find on Amazon",
-            "url": f"https://www.amazon.com/s?k={query}",
+            "url": amazon_url,
         },
     ]
     work_key = meta.get("workKey") or ""
@@ -520,10 +528,62 @@ def main() -> int:
         json.dumps({"generatedAt": now_iso, "bookId": book_entry["id"]}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    generate_rss_feed(books)
 
     prune_old_audio(keep_days=45)
     print(f"Published edition {book_entry['id']} successfully.")
     return 0
+
+
+def generate_rss_feed(books: list[dict[str, Any]]) -> None:
+    """Generate a static podcast RSS feed (feed.xml) for Spotify / Apple Podcasts."""
+    import xml.sax.saxutils as sax
+
+    site_url = os.environ.get("SITE_URL", "https://vk-summery.vercel.app").rstrip("/")
+    items_xml: list[str] = []
+    for b in books[:30]:
+        title = sax.escape(f"{b.get('title', 'Book Review')} — {b.get('author', 'Unknown')}")
+        desc = sax.escape(b.get("hook") or b.get("coreThesis") or "")
+        guid = sax.escape(b.get("id", ""))
+        date_str = b.get("date", "2026-01-01")
+        try:
+            pub_dt = dt.datetime.strptime(date_str, "%Y-%m-%d").replace(
+                hour=5, minute=0, tzinfo=dt.timezone(dt.timedelta(hours=5, minutes=30))
+            )
+            pub_rfc = pub_dt.strftime("%a, %d %b %Y %H:%M:%S %z")
+        except ValueError:
+            pub_rfc = ""
+        audio_url = b.get("audioUrl")
+        enclosure = (
+            f'      <enclosure url="{sax.escape(site_url + "/" + audio_url)}" type="audio/mpeg" length="0" />\n'
+            if audio_url
+            else ""
+        )
+        items_xml.append(
+            "    <item>\n"
+            f"      <title>{title}</title>\n"
+            f"      <description>{desc}</description>\n"
+            f"      <link>{site_url}/#{guid}</link>\n"
+            f"      <guid isPermaLink=\"false\">{guid}</guid>\n"
+            + (f"      <pubDate>{pub_rfc}</pubDate>\n" if pub_rfc else "")
+            + enclosure
+            + "    </item>"
+        )
+
+    rss = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">\n'
+        "  <channel>\n"
+        "    <title>VK Summary</title>\n"
+        f"    <link>{site_url}</link>\n"
+        "    <description>Daily 5-minute book reviews &amp; key takeaways, reviewed &amp; narrated by VK.</description>\n"
+        "    <language>en-us</language>\n"
+        "    <itunes:author>VK</itunes:author>\n"
+        + "\n".join(items_xml)
+        + "\n  </channel>\n"
+        "</rss>\n"
+    )
+    (ROOT / "feed.xml").write_text(rss, encoding="utf-8")
 
 
 if __name__ == "__main__":

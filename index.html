@@ -35,22 +35,6 @@
       </a>
 
       <nav class="top-actions" aria-label="Navigation">
-        <button type="button" class="quiet-nav-btn" id="open-archive-btn" aria-label="Open 3D Mind Palace and Library">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
-          </svg>
-          <span>Mind Palace</span>
-        </button>
-
-        <button type="button" class="quiet-nav-btn" id="open-sparks-btn" aria-label="Open Saved Sparks">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-          </svg>
-          <span>Sparks</span>
-          <span class="count-dot" id="sparks-count">0</span>
-        </button>
-
         <button type="button" class="coffee-hero-btn coffee-top-btn" id="open-support-top-btn" aria-label="Tip a Coffee">
           <span class="coffee-scene" aria-hidden="true">
             <svg class="coffee-svg" viewBox="0 0 36 36" width="24" height="24" fill="none">
@@ -67,16 +51,42 @@
           <span class="coffee-label">Tip a Coffee</span>
         </button>
 
-        <button type="button" class="quiet-nav-btn theme-cycle-btn" id="theme-toggle-btn" aria-label="Cycle circadian theme: Midnight Paper, Obsidian, Warm Paper">
-          <svg id="theme-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-          <svg id="theme-icon-moon" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-          </svg>
-          <span class="mono theme-label" id="theme-label">Midnight Paper</span>
-        </button>
+        <div class="quiet-menu-wrap">
+          <button type="button" class="quiet-nav-btn" id="quiet-menu-btn" aria-expanded="false" aria-controls="quiet-menu-dropdown" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="1.5" />
+              <circle cx="19" cy="12" r="1.5" />
+              <circle cx="5" cy="12" r="1.5" />
+            </svg>
+            <span>Menu</span>
+          </button>
+
+          <div class="quiet-menu-dropdown hidden" id="quiet-menu-dropdown" role="menu">
+            <button type="button" class="menu-item-btn" id="open-archive-btn" role="menuitem">
+              <span>Mind Palace &amp; Archive</span>
+            </button>
+            <button type="button" class="menu-item-btn" id="open-sparks-btn" role="menuitem">
+              <span>Saved Sparks</span>
+              <span class="count-dot" id="sparks-count">0</span>
+            </button>
+            <button type="button" class="menu-item-btn" id="menu-ambience-btn" role="menuitem">
+              <span>Ambience Mixer</span>
+            </button>
+            <button type="button" class="menu-item-btn" id="menu-buy-btn" role="menuitem">
+              <span>Buy Original Book</span>
+            </button>
+            <button type="button" class="menu-item-btn theme-cycle-btn" id="theme-toggle-btn" role="menuitem">
+              <span>Theme: <strong id="theme-label">Midnight Paper</strong></span>
+            </button>
+            <div class="menu-divider"></div>
+            <a href="feed.xml" class="menu-item-btn" target="_blank" rel="noopener" role="menuitem">
+              <span>Podcast RSS Feed</span>
+            </a>
+            <button type="button" class="menu-item-btn" id="open-privacy-btn" role="menuitem">
+              <span>Privacy · Zero Trackers</span>
+            </button>
+          </div>
+        </div>
       </nav>
     </div>
   </header>
@@ -118,8 +128,11 @@
     <!-- Editorial Audio Sanctuary -->
     <article id="edition-view" class="hidden">
       <!-- Ruthlessly Decluttered Above-the-Fold Hero -->
-      <section class="hero-lounge" aria-label="Today's edition">
-        <div class="aura-mesh" id="aura-mesh" aria-hidden="true"></div>
+      <!-- Compact Minimalist Hero: Cover + Title + Author + 1 Play Button -->
+      <section class="hero-lounge hero-compact" aria-label="Today's edition">
+        <div class="hero-compact-cover">
+          <img id="book-cover" class="book-cover-img" src="" alt="" width="120" height="172" loading="eager">
+        </div>
 
         <div class="hero-copy">
           <p class="editorial-byline">
@@ -132,13 +145,12 @@
           <p class="book-author-line">By <strong id="book-author"></strong> <span class="mono muted-year" id="book-year"></span></p>
           <p class="story-hook" id="book-hook"></p>
 
-          <!-- Single Unmistakable Hero CTA -->
           <div class="hero-cta-wrap">
             <button type="button" class="primary-btn play-hero-btn" id="hero-play-btn">
-              <svg class="icon-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                 <path d="M8 5.14v14l11-7-11-7z" />
               </svg>
-              <svg class="icon-pause hidden" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <svg class="icon-pause hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                 <rect x="6" y="4" width="4" height="16" rx="1" />
                 <rect x="14" y="4" width="4" height="16" rx="1" />
               </svg>
@@ -147,167 +159,44 @@
             <span class="listened-badge mono hidden" id="auto-listened-badge">Completed</span>
           </div>
         </div>
-
-        <!-- Tactile Liquid-Glass Vinyl Dial + Cover Aura Stage -->
-        <aside class="sensory-stage" aria-label="Interactive vinyl turntable and sensory stage">
-          <div class="sensory-top">
-            <span class="mono sensory-status" id="vis-status">SPIN DIAL TO SCRUB</span>
-            <div class="sensory-pills" role="group" aria-label="Sensory state">
-              <button type="button" class="sensory-pill active" data-sensory="aura">Aura</button>
-              <button type="button" class="sensory-pill" data-sensory="wave">Wave</button>
-              <button type="button" class="sensory-pill" data-sensory="focus">Focus</button>
-            </div>
-          </div>
-
-          <div class="orbital-stage" id="cover-tilt-card">
-            <canvas id="orbital-canvas" width="380" height="380" aria-hidden="true"></canvas>
-
-            <!-- Tactile Liquid-Glass Vinyl Scrubber Ring surrounding Upright Rectangular Cover -->
-            <div
-              class="vinyl-dial"
-              id="vinyl-dial"
-              tabindex="0"
-              role="slider"
-              aria-label="Vinyl audio scrubber ring. Drag around the rim or press left and right arrow keys to scrub"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="0"
-            >
-              <div class="vinyl-platter" id="vinyl-platter" aria-hidden="true">
-                <div class="vinyl-grooves"></div>
-                <span class="vinyl-notch"></span>
-              </div>
-              <svg class="vinyl-progress-ring" viewBox="0 0 264 264" aria-hidden="true">
-                <circle class="vinyl-ring-track" cx="132" cy="132" r="126" />
-                <circle class="vinyl-ring-fill" id="vinyl-ring-fill" cx="132" cy="132" r="126" />
-              </svg>
-              <div class="cover-core">
-                <img id="book-cover" class="book-cover-img" src="" alt="" width="144" height="206" loading="eager">
-              </div>
-            </div>
-          </div>
-
-          <div class="wave-stage" id="wave-stage">
-            <canvas id="wave-canvas" width="440" height="64" aria-hidden="true"></canvas>
-            <div class="wave-footer mono">
-              <span id="vis-beat-label">BEAT 01</span>
-              <span id="audio-mode-badge">STUDIO MP3</span>
-            </div>
-          </div>
-        </aside>
       </section>
 
-      <!-- Clean 3-Tab Editorial Workspace -->
-      <section class="workspace-section" aria-label="Book review workspace">
+      <!-- Single Clean Reading Column (No Tabs, No 6-Box Grid) -->
+      <section class="workspace-section" aria-label="Book review">
         <div class="workspace-bar">
-          <div class="tab-switcher" role="tablist" aria-label="Sections">
-            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="story" id="tab-story">
-              Story &amp; Live Text
-            </button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="learned" id="tab-learned">
-              Notes &amp; Recall
-            </button>
-            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="author" id="tab-author">
-              Author &amp; Buy
-            </button>
-          </div>
-
-          <span class="tap-hint mono" id="tap-spark-hint">Tap any sentence to orbit a Spark in 3D</span>
+          <label class="beat-select-wrap" for="beat-select">
+            <span class="mono">Chapter</span>
+            <select id="beat-select" class="beat-select" aria-label="Jump to chapter"></select>
+          </label>
+          <span class="tap-hint mono" id="tap-spark-hint">Tap any sentence to save a Spark</span>
         </div>
 
-        <!-- TAB 1: Voice-Reactive Variable Typography + Tap-to-Spark -->
-        <div class="tab-panel" id="panel-story" role="tabpanel" aria-labelledby="tab-story">
-          <div class="arc-rail" id="arc-rail" role="list"></div>
-
-          <div class="spotlight-reader" id="spotlight-reader">
-            <div class="spotlight-progress-track" aria-hidden="true">
-              <div class="spotlight-progress-fill" id="spotlight-progress-fill"></div>
-            </div>
-
-            <div class="spotlight-top">
-              <span class="mono spotlight-phase" id="active-beat-phase"></span>
-              <div class="spotlight-actions">
-                <button type="button" class="mini-action-btn" id="prev-beat-btn" aria-label="Previous chapter">Prev</button>
-                <button type="button" class="mini-action-btn" id="next-beat-btn" aria-label="Next chapter">Next</button>
-              </div>
-            </div>
-
-            <h2 class="spotlight-title" id="active-beat-title"></h2>
-            <div class="karaoke-prose" id="active-beat-prose"></div>
-
-            <blockquote class="key-spark-quote">
-              <span class="mono key-spark-label">KEY SPARK</span>
-              <span id="active-beat-insight"></span>
-            </blockquote>
+        <div class="spotlight-reader" id="spotlight-reader">
+          <div class="spotlight-progress-track" aria-hidden="true">
+            <div class="spotlight-progress-fill" id="spotlight-progress-fill"></div>
           </div>
+
+          <div class="spotlight-top">
+            <span class="mono spotlight-phase" id="active-beat-phase"></span>
+            <div class="spotlight-actions">
+              <button type="button" class="mini-action-btn" id="prev-beat-btn" aria-label="Previous chapter">Prev</button>
+              <button type="button" class="mini-action-btn" id="next-beat-btn" aria-label="Next chapter">Next</button>
+            </div>
+          </div>
+
+          <h2 class="spotlight-title" id="active-beat-title"></h2>
+          <div class="karaoke-prose" id="active-beat-prose"></div>
+
+          <blockquote class="key-spark-quote">
+            <span class="mono key-spark-label">KEY SPARK</span>
+            <span id="active-beat-insight"></span>
+          </blockquote>
         </div>
 
-        <!-- TAB 2: Notes + Physical 3D Stacked Recall Deck -->
-        <div class="tab-panel hidden" id="panel-learned" role="tabpanel" aria-labelledby="tab-learned">
-          <div class="lounge-two-col">
-            <div class="clean-card">
-              <span class="eyebrow mono">VK'S NOTES &amp; VERDICT</span>
-              <h2 class="panel-heading" id="book-subtitle"></h2>
-              <p class="thesis-copy" id="book-thesis"></p>
-              <p class="verdict-copy" id="learned-verdict"></p>
-              <ul class="clean-list" id="learned-lessons-list"></ul>
-
-              <div class="divider-line"></div>
-              <span class="eyebrow mono">TRY THIS TODAY</span>
-              <div class="stack-list" id="apply-list"></div>
-            </div>
-
-            <!-- Physical 3D Stacked Index-Card Recall Deck -->
-            <div class="deck-column">
-              <div class="deck-header">
-                <div>
-                  <span class="eyebrow mono">1-MINUTE RECALL DECK</span>
-                  <h2 class="panel-heading">Index Cards</h2>
-                </div>
-                <span class="mono deck-counter" id="deck-counter">1 / 1</span>
-              </div>
-
-              <div class="deck-stage" id="deck-stage">
-                <div class="deck-ghost deck-ghost-2" aria-hidden="true"></div>
-                <div class="deck-ghost deck-ghost-1" aria-hidden="true"></div>
-
-                <div class="recall-card-wrap" id="recall-card-wrap" tabindex="0" role="button" aria-label="Flashcard. Tap to flip, swipe right if got it, swipe left to review again">
-                  <div class="recall-card-inner" id="recall-card-inner">
-                    <div class="recall-face recall-front">
-                      <span class="mono face-tag">QUESTION · TAP TO FLIP</span>
-                      <p class="face-text" id="deck-front-text"></p>
-                      <span class="mono swipe-cue">Swipe left: review · Swipe right: got it</span>
-                    </div>
-                    <div class="recall-face recall-back">
-                      <span class="mono face-tag">INSIGHT · TAP TO FLIP</span>
-                      <p class="face-text" id="deck-back-text"></p>
-                      <span class="mono swipe-cue">Swipe left: review · Swipe right: got it</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="deck-controls">
-                <button type="button" class="mini-action-btn" id="deck-again-btn">Review again</button>
-                <button type="button" class="mini-action-btn" id="deck-flip-btn">Flip card</button>
-                <button type="button" class="mini-action-btn deck-got-btn" id="deck-got-btn">Got it</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB 3: Author Credit & Direct Buy Links -->
-        <div class="tab-panel hidden" id="panel-author" role="tabpanel" aria-labelledby="tab-author">
-          <div class="clean-card buy-panel">
-            <div class="buy-copy">
-              <span class="eyebrow mono">ORIGINAL BOOK &amp; AUTHOR</span>
-              <h2 class="panel-heading">Written by <span id="buy-author-name"></span></h2>
-              <p class="author-bio" id="book-author-shoutout"></p>
-              <p class="who-read" id="learned-who"></p>
-              <p class="copyright-notice" id="book-copyright-notice"></p>
-            </div>
-            <div class="buy-links-row" id="buy-links-list"></div>
-          </div>
+        <!-- Subtle Buy & Email Capture Strip -->
+        <div class="minimal-extras-strip" id="buy-section">
+          <div class="buy-links-row" id="buy-links-list"></div>
+          <a href="feed.xml" class="text-link-btn" target="_blank" rel="noopener">Get tomorrow's review via RSS</a>
         </div>
       </section>
 
@@ -415,15 +304,6 @@
 
       <div class="dock-utilities">
         <span class="time-readout mono" id="time-readout">0:00 / 0:00</span>
-        <button type="button" class="pill-btn mono" id="speed-btn" aria-label="Playback speed">1.0x</button>
-        <button type="button" class="pill-btn" id="ambience-toggle-btn" aria-label="Toggle spatial ambience mixer">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M9 18V5l12-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="18" cy="16" r="3" />
-          </svg>
-          <span>Spatial</span>
-        </button>
       </div>
     </div>
   </footer>
