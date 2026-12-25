@@ -2307,7 +2307,7 @@
     const savedSpeedIdx = safeReadJSON(STORAGE_KEYS.speed, 0);
     if (Number.isInteger(savedSpeedIdx) && savedSpeedIdx >= 0 && savedSpeedIdx < SPEEDS.length) {
       state.speedIndex = savedSpeedIdx;
-      dom.speedBtn.textContent = `${SPEEDS[savedSpeedIdx]}x`;
+      if (dom.speedBtn) dom.speedBtn.textContent = `${SPEEDS[savedSpeedIdx]}x`;
     }
     bindEvents();
     registerServiceWorker();
