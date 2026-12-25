@@ -296,9 +296,9 @@
       btn.classList.toggle("active", isMatch);
       btn.setAttribute("aria-selected", String(isMatch));
     });
-    document.getElementById("panel-story").classList.toggle("hidden", tabName !== "story");
-    document.getElementById("panel-learned").classList.toggle("hidden", tabName !== "learned");
-    document.getElementById("panel-author").classList.toggle("hidden", tabName !== "author");
+    document.getElementById("panel-story")?.classList.toggle("hidden", tabName !== "story");
+    document.getElementById("panel-learned")?.classList.toggle("hidden", tabName !== "learned");
+    document.getElementById("panel-author")?.classList.toggle("hidden", tabName !== "author");
   }
 
   function extractCoverPalette(imgEl) {
