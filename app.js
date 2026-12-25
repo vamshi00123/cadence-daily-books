@@ -764,6 +764,7 @@
   }
 
   function bindDeckGestures() {
+    if (!dom.recallCardWrap) return;
     let startX = 0;
     let dragging = false;
     let moved = false;
@@ -879,6 +880,7 @@
   }
 
   function bindVinylDial() {
+    if (!dom.vinylDial) return;
     let lastAngle = 0;
     let accumClickDeg = 0;
 
