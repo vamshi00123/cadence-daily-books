@@ -567,11 +567,12 @@
     dom.activeBeatTitle.textContent = beat.title;
     dom.activeBeatInsight.textContent = beat.keyInsight;
 
-    if (!dom.arcRail) return;
-    dom.arcRail.querySelectorAll(".arc-step").forEach((el, idx) => {
-      el.classList.toggle("is-active", idx === index);
-      el.classList.toggle("is-done", idx < index);
-    });
+    if (dom.arcRail) {
+      dom.arcRail.querySelectorAll(".arc-step").forEach((el, idx) => {
+        el.classList.toggle("is-active", idx === index);
+        el.classList.toggle("is-done", idx < index);
+      });
+    }
 
     dom.prevBeatBtn.disabled = index === 0;
     dom.nextBeatBtn.disabled = index >= state.currentBook.beats.length - 1;
