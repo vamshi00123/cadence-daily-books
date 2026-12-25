@@ -1,6 +1,132 @@
 {
-  "generatedAt": "2026-12-24T08:46:26+00:00",
+  "generatedAt": "2026-12-25T08:40:35+00:00",
   "books": [
+    {
+      "id": "2026-12-25-good-strategy-bad-strategy-r",
+      "date": "2026-12-25",
+      "slug": "good-strategy-bad-strategy-richard-rumelt",
+      "title": "Good Strategy Bad Strategy",
+      "subtitle": "The relentless pursuit of focus in a corporate world addicted to fluffy buzzwords.",
+      "author": "Richard Rumelt",
+      "authorShoutout": "Richard Rumelt brings decades of hard-nosed strategic research and consulting experience to life with surgical precision and wit. To truly master the nuances of kernel strategy and avoid the multi-million dollar traps of corporate fluff, you owe it to yourself to buy his full book.",
+      "category": "Business & Strategy",
+      "publishedYear": "2011",
+      "coverPath": "assets/covers/good-strategy-bad-strategy-richard-rumelt.jpg",
+      "listenMinutes": 12,
+      "audioUrl": "assets/audio/2026-12-25-good-strategy-bad-strategy-richa.mp3",
+      "copyrightNotice": "Independent book review & personal learning reflection. Original work and all credit belong to Richard Rumelt.",
+      "buyLinks": [
+        {
+          "label": "Buy on Bookshop.org",
+          "url": "https://bookshop.org/beta-search?keywords=Good+Strategy+Bad+Strategy+Richard+Rumelt"
+        },
+        {
+          "label": "Find on Amazon",
+          "url": "https://www.amazon.com/s?k=Good+Strategy+Bad+Strategy+Richard+Rumelt"
+        },
+        {
+          "label": "View on Open Library",
+          "url": "https://openlibrary.org/works/OL16149072W"
+        }
+      ],
+      "hook": "Imagine watching a boardroom executive stand before a slideshow of vague aspirations, promising to maximize stakeholder value while the company quietly bleeds cash. That hollow theater is what Richard Rumelt calls bad strategy, and it is the invisible killer of modern enterprise.",
+      "coreThesis": "Richard Rumelt's Good Strategy Bad Strategy strips away the corporate jargon to reveal that true strategy is not a wish list of ambitious goals, but a tightly focused, coherent response to a specific, high-stakes challenge.",
+      "beats": [
+        {
+          "id": "beat-1",
+          "phaseLabel": "01 · THE MYTH OF FLUFF",
+          "title": "Why Most Strategic Plans Are Actually Just Hopeful Wish Lists",
+          "estimatedSeconds": 120,
+          "keyInsight": "Bad strategy is not merely absent strategy; it is active evasion of hard choices masked as inspirational fluff.",
+          "narrative": "Let us step inside a typical corporate strategy retreat. The walls are plastered with motivational posters, the whiteboard is crowded with sticky notes, and the executive team is nodding in unison. They have just finalized their strategic vision: To be the premier global provider of customer-centric, innovative solutions. Sounds wonderful, right? Richard Rumelt would look at that exact sentence and sound the alarm bells. He calls this kind of language fluff. It uses high-sounding words to mask an absolute absence of thought or choice. It is a substitute for the hard work of grappling with reality. When an organization declares that its strategy is to grow by fifteen percent while delighting customers and leading in sustainability, they have not formulated a strategy at all. They have simply listed their desires. They have described where they want to wake up tomorrow morning, but they have given no instructions on how to build the rocket ship to get there. Rumelt points out that bad strategy happens because saying no is terrifying. Setting a real strategy requires leaders to make painful trade-offs, to close doors, to abandon certain markets, and to tell well-meaning colleagues that their pet projects do not make the cut. Fluff lets everyone keep their illusions intact while the organization slowly drifts toward mediocrity. We must learn to spot this linguistic camouflage in our own work and realize that if a strategy can apply equally to our competitor down the street, it is not a strategy at all. It is just generic corporate poetry."
+        },
+        {
+          "id": "beat-2",
+          "phaseLabel": "02 · THE KERNEL",
+          "title": "The Anatomy of Power: Diagnosis, Guiding Policy, and Coherent Action",
+          "estimatedSeconds": 120,
+          "keyInsight": "Every genuinely powerful strategy shares a remarkably simple, three-part architecture called the kernel.",
+          "narrative": "Once we clear away the mountains of strategic fluff, what actually remains? What does a real, functioning strategy look like under the hood? Rumelt answers this by introducing one of the most practical mental models in modern business literature: the kernel. Think of the kernel as the DNA of a strategy. It has three distinct parts, and if any part is missing, your strategy is incomplete and will likely fail. The first part is the diagnosis. This is where you simplify the overwhelming complexity of your current reality by identifying the critical challenge. Like a skilled physician examining a patient, you do not just list all the symptoms; you find the underlying pathology. For example, Steve Jobs returning to Apple in 1997 did not diagnose a need for general inspiration; he diagnosed that Apple was building too many confusing products and bleeding cash, and that they needed to immediately narrow their focus. The second part is the guiding policy. This is the overarching approach or guardrail chosen to cope with or overcome the obstacles identified in the diagnosis. It is like the rules of engagement in a complex terrain. It tells everyone in the organization what kind of actions are encouraged and, crucially, what kinds of actions are strictly off limits. Finally, the third part is coherent action. These are the feasible, synchronized steps that carry out the guiding policy. Notice how these three elements lock together. The diagnosis informs the policy, and the policy dictates the actions. Without this tight alignment, organizations end up running in twenty different directions at once, exhausting their teams while achieving precisely nothing."
+        },
+        {
+          "id": "beat-3",
+          "phaseLabel": "03 · THE ART OF FOCUS",
+          "title": "Leverage and Proximate Objectives: Hitting Where the Wall Is Thinnest",
+          "estimatedSeconds": 120,
+          "keyInsight": "Strategic leverage comes from concentrating immense power against a single, highly vulnerable point of resistance.",
+          "narrative": "One of the most seductive traps for leaders is the belief that working harder and spreading resources evenly across all fronts is the path to victory. Rumelt shatters this illusion by exploring the concept of leverage. Archimedes famously said, give me a lever long enough and a fulcrum on which to place it, and I shall move the world. In business and life, leverage is found by recognizing where a small amount of focused effort can generate disproportionate results. Rumelt illustrates this through the idea of proximate objectives. A proximate objective is a goal that is close enough at hand to be realistically achievable, yet substantial enough to fundamentally change the competitive dynamic. When President Kennedy set the goal of landing a man on the moon by the end of the decade, he was setting a proximate objective. It was daunting, but it was clear, concrete, and actionable enough to focus the entire nation's scientific and industrial might. Contrast that with a vague directive to explore the cosmos. By narrowing focus onto a single, high-leverage target, leaders create a focal point for their teams. Furthermore, leverage often comes from recognizing your own specific strengths and pairing them against a competitor's structural weakness. It is not about doing everything better than everyone else; it is about concentrating your unique capabilities where the opponent is weakest or least prepared to defend themselves. When you master leverage, you stop pushing heavy boulders up a hundred different hills and instead find the single strategic wedge that makes the whole mountain move."
+        },
+        {
+          "id": "beat-4",
+          "phaseLabel": "04 · SEEING CLEARLY",
+          "title": "Challenging Your Own Bias: The Battle Against Self-Deception",
+          "estimatedSeconds": 120,
+          "keyInsight": "The greatest enemy of a good strategy is not external competition, but the internal self-deception of the strategist.",
+          "narrative": "Why do smart, experienced leaders repeatedly craft terrible strategies? Rumelt argues that bad strategy is rarely the result of a lack of intelligence. More often, it is the result of psychological biases, wishful thinking, and the human desire to avoid unpleasant truths. When a company's core product is declining, it is psychologically easier for executives to convince themselves that the market is just experiencing a temporary blip rather than facing a permanent structural shift. This is where strategic judgment is put to its ultimate test. Rumelt emphasizes that a good strategist must cultivate a detached, almost clinical view of reality. You have to be willing to look at your favorite products, your proudest traditions, and your most cherished assumptions and ask whether they still serve the mission. This requires creating internal psychological safety where dissenting voices are not just tolerated, but actively sought out. If everyone in the room agrees with the boss, strategy is already failing. Rumelt encourages leaders to maintain a strategy journal or seek out outside perspectives to stress-test their logic. By systematically questioning your own biases, you prevent yourself from investing time and capital into comforting fantasies. Seeing reality as it actually is, rather than how you wish it to be, is the prerequisite for designing any policy that will survive contact with the real world."
+        },
+        {
+          "id": "beat-5",
+          "phaseLabel": "05 · DYNAMICS",
+          "title": "Riding the Waves of Industry Change and Competitive Advantage",
+          "estimatedSeconds": 120,
+          "keyInsight": "Strategic dynamics involve anticipating shifts in industry structure and positioning yourself before the tidal wave hits.",
+          "narrative": "Markets are never static; they are roaring, shifting oceans of technology, consumer behavior, and competitive pressure. Rumelt dedicates significant attention to the dynamics of strategy, showing how great leaders read the signs of structural change before it becomes obvious to the mainstream. Think about how digital photography swept across the landscape, or how cloud computing transformed enterprise software. In each case, companies that viewed their industry as a permanent monument were swept away, while those that understood industry dynamics as a flowing river adapted and thrived. Rumelt teaches us to look for asymmetries in information, sticky switching costs, and economies of scale. When you understand the underlying dynamics of your industry, you can identify moments where the rules of the game are changing. Instead of reacting frantically to every competitor's move, you establish systems and capabilities that compound over time. This is where chain-wire systems, proprietary networks, and deep customer relationships act as a moat around your business. Strategy in a dynamic environment is not a static five-year plan tucked away in a binder; it is an ongoing, disciplined practice of reading the terrain, placing intelligent bets, and adapting your posture as the ground shifts beneath your feet."
+        },
+        {
+          "id": "beat-6",
+          "phaseLabel": "06 · THE CRAFT",
+          "title": "Living Strategically: Cultivating Judgment in Daily Decision-Making",
+          "estimatedSeconds": 120,
+          "keyInsight": "Strategy is ultimately a daily discipline of intellectual honesty, courage, and relentless simplification.",
+          "narrative": "As we reach the conclusion of Richard Rumelt's masterclass, we realize that strategy is not just something reserved for corporate boardrooms or military generals. It is a fundamental life skill, an approach to navigating complexity that anyone can cultivate. Rumelt reminds us that strategy is an art form rooted in discipline. It requires the courage to say no to good opportunities so you can say an absolute, unwavering yes to the great ones. It demands that we strip away the noise, ignore the siren song of corporate buzzwords, and look directly at the hard facts of our situation. When you practice strategic thinking in your daily life, you stop treating every problem with equal urgency. You look for the constraint that is actually holding you back, you design a coherent policy around it, and you align your daily habits to execute it flawlessly. Richard Rumelt has given us a timeless toolkit for cutting through nonsense and building real power. But books like this are not meant to be merely read and placed on a shelf; they are meant to be lived. As you close this chapter, take a hard look at your own projects, your career, and your organization. Where is the fluff hiding? What is the real diagnosis? And what is the single, courageous step you can take today to bring true focus to your life?"
+        }
+      ],
+      "takeaways": [
+        {
+          "title": "The Kernel Framework",
+          "explanation": "Every valid strategy must contain three linked elements: a diagnosis of the core challenge, a guiding policy to deal with it, and coherent actions to execute it."
+        },
+        {
+          "title": "The Danger of Fluff",
+          "explanation": "High-sounding words and vague aspirations are often used to mask an absolute absence of strategic thought and hard trade-offs."
+        }
+      ],
+      "learnAndApply": [
+        {
+          "action": "Audit your current active projects for fluffy language.",
+          "whyItWorks": "Listing goals that apply to anyone reveals where you lack a specific, competitive edge."
+        },
+        {
+          "action": "Identify one single constraint holding back your team right now.",
+          "whyItWorks": "Focusing your energy on a single proximate objective creates instant leverage and momentum."
+        }
+      ],
+      "whatILearned": {
+        "reviewVerdict": "Richard Rumelt cuts through decades of management consultant noise with rare intellectual honesty and practical grit. While some case studies lean heavily toward corporate contexts, the foundational logic applies universally to any high-stakes endeavor.",
+        "personalLessons": [
+          "I learned that if my strategy can apply equally to my competitors, it is not a strategy at all, but merely a list of hopes.",
+          "What stood out to me was the elegance of the kernel framework—diagnosing the true bottleneck makes solutions almost self-evident.",
+          "I learned that courage is a strategic requirement because real strategy demands abandoning good ideas to focus on great ones."
+        ],
+        "whoShouldRead": "Entrepreneurs, managers, leaders, and anyone tired of corporate buzzwords who wants a rigorous, no-nonsense framework for making high-impact choices."
+      },
+      "mentalModels": [
+        "First Principles",
+        "Leverage Points",
+        "Competitive Dynamics",
+        "Constraint Identification"
+      ],
+      "flashcards": [
+        {
+          "prompt": "What are the three components of Rumelt's strategic kernel?",
+          "answer": "Diagnosis, guiding policy, and coherent action."
+        },
+        {
+          "prompt": "What does Rumelt call high-sounding words used to mask a lack of strategy?",
+          "answer": "Fluff."
+        }
+      ]
+    },
     {
       "id": "2026-12-24-thinking-fast-and-slow-danie",
       "date": "2026-12-24",
