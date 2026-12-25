@@ -734,6 +734,7 @@
     }
 
     const active = state.deckQueue[0];
+    if (!dom.deckCounter) return;
     dom.deckCounter.textContent = `${Math.min(state.deckTotal, state.deckDoneCount + 1)} / ${state.deckTotal}`;
     dom.deckFrontText.textContent = active.prompt;
     dom.deckBackText.textContent = active.answer;
