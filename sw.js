@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadence-v10";
+const CACHE_NAME = "cadence-v11";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -45,6 +45,8 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith(".html") ||
     url.pathname.endsWith(".js") ||
     url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".xml") ||
+    url.pathname.endsWith(".xsl") ||
     url.pathname.includes("/data/");
 
   if (isCodeOrData) {

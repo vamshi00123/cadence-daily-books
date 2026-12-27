@@ -43,6 +43,9 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIPER_MODEL_PATH: models/piper/en_US-lessac-medium.onnx
+          AMAZON_AFFILIATE_TAG: ${{ secrets.AMAZON_AFFILIATE_TAG }}
+          BOOKSHOP_AFFILIATE_TAG: ${{ secrets.BOOKSHOP_AFFILIATE_TAG }}
+          SITE_URL: ${{ vars.APP_URL || 'https://vk-summery.vercel.app' }}
         run: |
           python scripts/daily_book.py
 
@@ -50,7 +53,7 @@ jobs:
         run: |
           git config user.name "cadence-bot"
           git config user.email "cadence-bot@users.noreply.github.com"
-          git add data/ assets/covers/ assets/audio/
+          git add data/ assets/covers/ assets/audio/ feed.xml
           if ! git diff --cached --quiet; then
             git commit -m "chore(daily): publish $(date -u +%Y-%m-%d) book audio edition"
             git push

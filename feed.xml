@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="/feed-style.xsl"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
   <channel>
     <title>VK Summary</title>
@@ -6,6 +7,30 @@
     <description>Daily 5-minute book reviews &amp; key takeaways, reviewed &amp; narrated by VK.</description>
     <language>en-us</language>
     <itunes:author>VK</itunes:author>
+    <item>
+      <title>Influence — Robert B. Cialdini</title>
+      <description>Imagine standing on a crowded city sidewalk, watching a stranger collapse in broad daylight, yet nobody steps forward to help—not out of cruelty, but because everyone is watching everyone else do nothing. We like to believe our choices are guided by rational, independent thought, but our brains are wired with invisible tripwires that trigger compliance long before logic ever enters the room.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-27-influence-robert-b-cialdini</link>
+      <guid isPermaLink="false">2026-12-27-influence-robert-b-cialdini</guid>
+      <pubDate>Sun, 27 Dec 2026 05:00:00 +0530</pubDate>
+      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-27-influence-robert-b-cialdini.mp3" type="audio/mpeg" length="0" />
+    </item>
+    <item>
+      <title>The Almanack of Naval Ravikant — Eric Jorgenson</title>
+      <description>Imagine possessing the roadmap to immense wealth and inner peace without ever having to grind away at a miserable job or chase empty status symbols. That is the paradoxical promise left behind by Silicon Valley philosopher-king Naval Ravikant.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-26-the-almanack-of-naval-ravika</link>
+      <guid isPermaLink="false">2026-12-26-the-almanack-of-naval-ravika</guid>
+      <pubDate>Sat, 26 Dec 2026 05:00:00 +0530</pubDate>
+      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-26-the-almanack-of-naval-ravikant-e.mp3" type="audio/mpeg" length="0" />
+    </item>
+    <item>
+      <title>Good Strategy Bad Strategy — Richard Rumelt</title>
+      <description>Imagine watching a boardroom executive stand before a slideshow of vague aspirations, promising to maximize stakeholder value while the company quietly bleeds cash. That hollow theater is what Richard Rumelt calls bad strategy, and it is the invisible killer of modern enterprise.</description>
+      <link>https://vk-summery.vercel.app/#2026-12-25-good-strategy-bad-strategy-r</link>
+      <guid isPermaLink="false">2026-12-25-good-strategy-bad-strategy-r</guid>
+      <pubDate>Fri, 25 Dec 2026 05:00:00 +0530</pubDate>
+      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-25-good-strategy-bad-strategy-richa.mp3" type="audio/mpeg" length="0" />
+    </item>
     <item>
       <title>Thinking, Fast and Slow — Daniel Kahneman</title>
       <description>Have you ever made a snap judgment that felt completely right in the moment, only to realize later it was a total disaster? We like to think we are the captains of our own minds, but hidden forces are constantly pulling the steering wheel behind our backs.</description>
