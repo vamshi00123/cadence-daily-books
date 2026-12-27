@@ -1,0 +1,10 @@
+{
+  "name": "vk-summary",
+  "version": "2.0.0",
+  "private": true,
+  "description": "VK Summary — Editorial Audio Book Sanctuary with Razorpay & Firestore entitlements",
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "razorpay": "^2.9.6"
+  }
+}

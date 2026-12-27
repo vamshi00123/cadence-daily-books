@@ -1575,7 +1575,10 @@
         playClipBtn.addEventListener("click", () => {
           dom.sparksDialog.close();
           const targetBook = state.books.find((b) => b.id === spark.bookId);
-          if (targetBook && state.currentBook?.id !== targetBook.id) renderBook(targetBook);
+          if (targetBook && state.currentBook?.id !== targetBook.id) {
+            if (!requestBookAccess(targetBook)) return;
+            renderBook(targetBook);
+          }
           if (state.playbackMode === "mp3") {
             const total = getTotalAudioDuration();
             applyMp3SeekRatio(spark.timestampSec / Math.max(1, total));
@@ -1661,6 +1664,7 @@
       item.append(meta, badge);
       item.addEventListener("click", () => {
         dom.archiveDialog.close();
+        if (!requestBookAccess(book)) return;
         renderBook(book);
         window.scrollTo({ top: 0, behavior: state.reducedMotion ? "auto" : "smooth" });
       });
@@ -1851,10 +1855,14 @@
       tag.addEventListener("click", () => {
         dom.archiveDialog.close();
         if (n.kind === "book") {
+          if (!requestBookAccess(n.book)) return;
           renderBook(n.book);
         } else if (n.kind === "spark") {
           const target = state.books.find((b) => b.id === n.spark.bookId);
-          if (target && state.currentBook?.id !== target.id) renderBook(target);
+          if (target && state.currentBook?.id !== target.id) {
+            if (!requestBookAccess(target)) return;
+            renderBook(target);
+          }
           if (state.playbackMode === "mp3") {
             applyMp3SeekRatio((n.spark.timestampSec || 0) / Math.max(1, getTotalAudioDuration()));
             startPlayback();
@@ -2139,6 +2147,7 @@
         }
       } catch { /* default newest */ }
 
+      requestBookAccess(chosen);
       renderBook(chosen);
       checkStreakGate(chosen);
     } catch (err) {
@@ -2355,6 +2364,97 @@
   function formatSpeedLabel(speed) {
     return `${speed}x`;
   }
+
+  /* Reusable 1-Book Free Entitlement Gate & Editorial Upgrade Modal */
+  const ENTITLEMENT_KEY = "vk_entitlement_v1";
+  const FREE_BOOK_CAP = 1;
+
+  function readEntitlementState() {
+    const fallback = {
+      userId: `vk_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`,
+      tier: "free",
+      status: "active",
+      unlimitedAccess: false,
+      foundingBadge: false,
+      foundingSpotNumber: null,
+      unlockedBookIds: [],
+      expiresAt: null,
+    };
+    const stored = safeReadJSON(ENTITLEMENT_KEY, null);
+    if (!stored || typeof stored !== "object") {
+      safeWriteJSON(ENTITLEMENT_KEY, fallback);
+      return fallback;
+    }
+    return { ...fallback, ...stored };
+  }
+
+  function hasProEntitlement(ent) {
+    if (!ent) return false;
+    if (ent.tier === "founding_lifetime" && ent.status === "active") return true;
+    if ((ent.tier === "weekly" || ent.tier === "annual") && ent.status === "active") {
+      if (!ent.expiresAt) return true;
+      return Date.parse(ent.expiresAt) > Date.now();
+    }
+    return Boolean(ent.unlimitedAccess);
+  }
+
+  function syncEntitlementBadgeUI() {
+    const ent = readEntitlementState();
+    const badgeEl = document.getElementById("menu-tier-badge");
+    if (badgeEl) {
+      if (ent.foundingBadge) badgeEl.textContent = "★ FOUNDING";
+      else if (hasProEntitlement(ent)) badgeEl.textContent = "PRO";
+      else badgeEl.textContent = "FREE";
+    }
+  }
+
+  function openUpgradeModal(blockedBook) {
+    const dlg = document.getElementById("upgrade-dialog");
+    const titleEl = document.getElementById("upgrade-blocked-title");
+    if (titleEl) {
+      titleEl.textContent = blockedBook?.title ? `"${blockedBook.title}"` : "unlimited editions";
+    }
+    if (dlg && typeof dlg.showModal === "function") {
+      dlg.showModal();
+    } else {
+      window.location.href = "pricing.html";
+    }
+  }
+
+  function requestBookAccess(book) {
+    const bookId = typeof book === "string" ? book : book?.id;
+    if (!bookId) return true;
+    const ent = readEntitlementState();
+    if (hasProEntitlement(ent)) return true;
+
+    const list = Array.isArray(ent.unlockedBookIds) ? ent.unlockedBookIds : [];
+    if (list.includes(bookId)) return true;
+
+    if (list.length < FREE_BOOK_CAP) {
+      ent.unlockedBookIds = [...list, bookId];
+      safeWriteJSON(ENTITLEMENT_KEY, ent);
+      return true;
+    }
+
+    openUpgradeModal(typeof book === "object" ? book : { id: bookId });
+    return false;
+  }
+
+  syncEntitlementBadgeUI();
+  fetch("/api/public-config", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((cfg) => {
+      if (!cfg?.foundingListener) return;
+      const left = Math.max(0, Number(cfg.foundingListener.remainingSpots ?? 100));
+      const badge = document.getElementById("upgrade-spots-badge");
+      if (badge) badge.textContent = left > 0 ? `${left}/100 Spots Left` : "Sold Out";
+      const link = document.getElementById("upgrade-lifetime-link");
+      if (link && left <= 0) {
+        link.style.opacity = "0.5";
+        link.style.pointerEvents = "none";
+      }
+    })
+    .catch(() => {});
 
   /* Expandable Floating Glass Audio Capsule Controls */
   const capsuleToggleBtn = document.getElementById("capsule-toggle-btn");

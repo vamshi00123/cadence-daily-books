@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.razorpay.com; media-src 'self' blob:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.googleapis.com https://*.firebaseio.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#12100C">
   <meta name="description" content="VK Summary — A living sensory book audio sanctuary. Reviewed & narrated by VK.">
@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261225-4">
+  <link rel="stylesheet" href="styles.css?v=20261227-1">
 </head>
 <body class="state-aura">
   <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
@@ -78,6 +78,10 @@
             <button type="button" class="menu-item-btn theme-cycle-btn" id="theme-toggle-btn" role="menuitem">
               <span>Theme: <strong id="theme-label">Midnight Paper</strong></span>
             </button>
+            <a href="pricing.html" class="menu-item-btn" id="menu-pricing-link" role="menuitem">
+              <span>Upgrade to Pro</span>
+              <span class="mono menu-tier-pill" id="menu-tier-badge">FREE</span>
+            </a>
             <div class="menu-divider"></div>
             <a href="feed.xml" class="menu-item-btn" target="_blank" rel="noopener" role="menuitem">
               <span>Podcast RSS Feed</span>
@@ -202,7 +206,14 @@
 
       <!-- Subtle Editorial Footer with Journal Patina Age & Relocated Privacy Shield -->
       <footer class="editorial-footer" role="contentinfo">
-        <span class="footer-credit">VK Summary · Reviewed &amp; narrated by VK</span>
+        <span class="footer-credit">
+          VK Summary · Reviewed &amp; narrated by VK
+          <span class="footer-legal-sep" aria-hidden="true">·</span>
+          <a href="pricing.html" class="footer-inline-link">Pricing</a>
+          <a href="legal.html#terms" class="footer-inline-link">Terms</a>
+          <a href="legal.html#privacy" class="footer-inline-link">Privacy</a>
+          <a href="legal.html#refunds" class="footer-inline-link">Refunds</a>
+        </span>
         <div class="footer-right">
           <span class="mono footer-streak" id="footer-streak-label">0 day streak · Fresh parchment</span>
           <button type="button" class="coffee-hero-btn" id="open-support-btn" aria-label="Tip a Coffee">
@@ -452,8 +463,59 @@
     </div>
   </dialog>
 
+  <!-- Reusable Editorial Entitlement Gate / Upgrade Modal (Triggered on 2nd book) -->
+  <dialog id="upgrade-dialog" class="modal-dialog upgrade-dialog" aria-labelledby="upgrade-dialog-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono" style="color: var(--accent);">FREE TIER LIMIT · 1 OF 1 BOOK USED</span>
+        <h2 id="upgrade-dialog-title">Unlock every edition in VK Summary</h2>
+      </div>
+      <button type="button" class="icon-only-btn" data-close-dialog="upgrade-dialog" aria-label="Close upgrade modal">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <p class="upgrade-modal-copy">
+      Your Free pass includes 1 full audio book edition. Unlock <strong id="upgrade-blocked-title">unlimited editions</strong>,
+      Studio Soundscapes, 1-Minute Recall decks, Spark quote cards, and the 3D Mind Palace archive:
+    </p>
+
+    <div class="upgrade-options-stack">
+      <a href="pricing.html?tier=annual" class="upgrade-option upgrade-option-featured">
+        <div>
+          <div class="upgrade-option-head">
+            <strong>Annual Pro</strong>
+            <span class="best-value-pill mono" style="position: static;">Best Value · Save 41%</span>
+          </div>
+          <span class="upgrade-option-sub">₹125/mo billed yearly · Full Pro access</span>
+        </div>
+        <span class="mono upgrade-option-price">₹1,499/yr</span>
+      </a>
+
+      <div class="upgrade-option-pair">
+        <a href="pricing.html?tier=weekly" class="upgrade-option">
+          <span class="eyebrow mono">7-Day Trial</span>
+          <strong>Weekly Pass</strong>
+          <span class="mono upgrade-option-price">₹49/wk</span>
+        </a>
+        <a href="pricing.html?tier=lifetime" class="upgrade-option" id="upgrade-lifetime-link">
+          <span class="eyebrow mono" id="upgrade-spots-badge">100/100 Spots Left</span>
+          <strong>Founding Lifetime</strong>
+          <span class="mono upgrade-option-price">₹2,999</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="upgrade-modal-foot">
+      <span class="mono">UPI AutoPay · Cards · Instant Unlock</span>
+      <a href="pricing.html" class="text-link-btn">Compare all 4 tiers →</a>
+    </div>
+  </dialog>
+
   <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261225-3" defer></script>
+  <script src="app.js?v=20261227-1" defer></script>
 </body>
 </html>

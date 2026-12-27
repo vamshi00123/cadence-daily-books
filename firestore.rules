@@ -1,0 +1,234 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures for
+// VK Summary's pricing, entitlement, and Founding Listener scarcity system:
+//
+// 1. Collection: users
+//    Document ID: {uid} (Firebase Auth UID)
+//    Fields:
+//      - uid: string (optional on client create; if present must match {uid})
+//      - email: string (optional, valid email, <= 254 chars, matches auth token email if present)
+//      - displayName: string (optional, 1..100 chars)
+//      - tier: string (required, enum: 'free' | 'weekly' | 'annual' | 'founding_lifetime'; client create must be 'free')
+//      - status: string (required, enum: 'active' | 'inactive' | 'cancelled'; client create must be 'active')
+//      - foundingBadge: bool (required; client create must be false)
+//      - foundingSpotNumber: int (server-only via Admin SDK; forbidden on client create)
+//      - allowedBookIds: list<string> (required; client create size <= 1, each item ^[a-zA-Z0-9_-]{1,128}$)
+//      - booksListenedCount: int (required; client create must be 0)
+//      - razorpayCustomerId: string (server-only via Admin SDK; forbidden on client create)
+//      - razorpaySubscriptionId: string (server-only via Admin SDK; forbidden on client create)
+//      - razorpayOrderId: string (server-only via Admin SDK; forbidden on client create)
+//      - razorpayPaymentId: string (server-only via Admin SDK; forbidden on client create)
+//      - createdAt: timestamp (optional on client create, immutable, must be recent)
+//      - updatedAt: timestamp (required, must be recent on client create)
+//      - expiresAt: timestamp (server-only via Admin SDK; forbidden on client create)
+//    Access:
+//      - Owner may get their own document and create an initial safe 'free' profile.
+//      - Listing users, client updates, and client deletes are completely blocked to
+//        prevent PII leaks and client-side tier, book-count, or billing tampering.
+//
+// 2. Collection: counters
+//    Document ID: {counterId} (specifically 'foundingListener')
+//    Fields:
+//      - remainingSpots: int (0..100)
+//      - totalSpots: int (100)
+//      - claimedSpots: int (0..100)
+//      - updatedAt: timestamp
+//    Access:
+//      - Publicly gettable ONLY for counterId == 'foundingListener' so the pricing
+//        page can display live Founding Listener scarcity without authentication.
+//      - Zero PII is stored in this document.
+//      - Listing and all client writes are completely blocked (Admin SDK only).
+//
+// 3. Collection: webhookEvents
+//    Document ID: {eventId} (Razorpay webhook event ID for idempotency)
+//    Fields: event metadata, payload hash, processedAt (Admin SDK only)
+//    Access: Strictly server-only (no client read or write).
+//
+// 4. Collection: orders
+//    Document ID: {orderId} (Razorpay order ID)
+//    Fields: uid, tier, amount, currency, status, createdAt (Admin SDK only)
+//    Access: Strictly server-only (no client read or write).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated Firebase user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the target user document
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify uid field (if provided) matches the authenticated user
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Verify uid field (if provided) was not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate email format and bounded length
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate that a timestamp is recent (within the last 5 minutes and not in the future)
+    function isRecent(time) {
+      return time is timestamp &&
+        time > request.time - duration.value(5, 'm') &&
+        time <= request.time;
+    }
+
+    // Validate a single book ID element in allowedBookIds
+    function isValidBookId(bookId) {
+      return bookId is string &&
+        bookId.matches("^[a-zA-Z0-9_-]{1,128}$");
+    }
+
+    // Validate initial allowedBookIds list (max 1 entry on free profile creation)
+    function isValidInitialAllowedBookIds(bookIds) {
+      return bookIds is list &&
+        bookIds.size() <= 1 &&
+        (bookIds.size() == 0 || isValidBookId(bookIds[0]));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Validates client-side creation of an initial free-tier user profile.
+    // Explicitly rejects any privileged tier, founding badge, non-zero listen count,
+    // extraneous schema fields, or server-managed billing/payment keys.
+    function isValidInitialUser(data, userId) {
+      let requiredFields = [
+        'tier',
+        'status',
+        'foundingBadge',
+        'booksListenedCount',
+        'allowedBookIds',
+        'updatedAt'
+      ];
+      let allowedFields = [
+        'uid',
+        'email',
+        'displayName',
+        'tier',
+        'status',
+        'foundingBadge',
+        'booksListenedCount',
+        'allowedBookIds',
+        'createdAt',
+        'updatedAt'
+      ];
+      let serverOnlyBillingFields = [
+        'foundingSpotNumber',
+        'razorpayCustomerId',
+        'razorpaySubscriptionId',
+        'razorpayOrderId',
+        'razorpayPaymentId',
+        'expiresAt'
+      ];
+
+      return hasRequiredFields(requiredFields) &&
+        hasOnlyAllowedFields(allowedFields) &&
+        !data.keys().hasAny(serverOnlyBillingFields) &&
+        uidUnchanged() &&
+        (!('uid' in data) || (data.uid is string && data.uid == userId)) &&
+        (!('email' in data) || (
+          isValidEmail(data.email) &&
+          (!('email' in request.auth.token) || data.email == request.auth.token.email)
+        )) &&
+        (!('displayName' in data) || (
+          data.displayName is string &&
+          data.displayName.size() >= 1 &&
+          data.displayName.size() <= 100
+        )) &&
+        data.tier is string &&
+        data.tier == 'free' &&
+        data.status is string &&
+        data.status == 'active' &&
+        data.foundingBadge is bool &&
+        data.foundingBadge == false &&
+        data.booksListenedCount is int &&
+        data.booksListenedCount == 0 &&
+        isValidInitialAllowedBookIds(data.allowedBookIds) &&
+        (!('createdAt' in data) || isRecent(data.createdAt)) &&
+        isRecent(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User entitlement & profile documents
+    match /users/{uid} {
+      // Owner may read their own entitlement document; listing all users is denied to protect PII
+      allow get: if isOwner(uid);
+      allow list: if false;
+
+      // Owner may initialize a safe default free profile if missing
+      allow create: if isOwner(uid) && isValidInitialUser(request.resource.data, uid);
+
+      // Block ALL client-side updates and deletes; entitlements, listen counts,
+      // allowedBookIds, founding badges, and Razorpay IDs are written strictly
+      // by backend API endpoints / webhooks via Firebase Admin SDK.
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Scarcity counters (e.g., Founding Listener 100-spot cap)
+    match /counters/{counterId} {
+      // Explicitly allow unauthenticated get ONLY for the public Founding Listener counter
+      allow get: if counterId == 'foundingListener';
+      allow list: if false;
+
+      // All mutations must happen atomically on the server via Firebase Admin SDK
+      allow create, update, delete: if false;
+    }
+
+    // Razorpay webhook idempotency records (strictly server-only)
+    match /webhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    // Razorpay order records (strictly server-only)
+    match /orders/{orderId} {
+      allow read, write: if false;
+    }
+
+    // Default deny all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,133 @@
+const crypto = require("crypto");
+const { admin, getDb, getAuth } = require("./_lib/firebaseAdmin");
+const { FOUNDING_MAX_SPOTS, PLANS } = require("./_lib/plans");
+
+function verifyCheckoutSignature(payload, keySecret) {
+  const { razorpay_payment_id, razorpay_order_id, razorpay_subscription_id, razorpay_signature } = payload;
+  if (!razorpay_payment_id || !razorpay_signature || !keySecret) return false;
+  const base = razorpay_order_id
+    ? `${razorpay_order_id}|${razorpay_payment_id}`
+    : `${razorpay_payment_id}|${razorpay_subscription_id}`;
+  const expected = crypto.createHmac("sha256", keySecret).update(base).digest("hex");
+  const sigBuf = Buffer.from(String(razorpay_signature), "utf8");
+  const expBuf = Buffer.from(expected, "utf8");
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ ok: false, error: "Method not allowed" });
+  }
+
+  try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!verifyCheckoutSignature(body, keySecret)) {
+      return res.status(401).json({ ok: false, error: "Invalid Razorpay checkout signature." });
+    }
+
+    let uid = typeof body.userId === "string" ? body.userId.trim() : "";
+    const authHeader = req.headers.authorization || "";
+    if (authHeader.startsWith("Bearer ")) {
+      const decoded = await getAuth().verifyIdToken(authHeader.slice(7).trim());
+      uid = decoded.uid;
+    }
+
+    const tierId = typeof body.tierId === "string" ? body.tierId.trim() : "";
+    if (!["weekly", "annual", "lifetime"].includes(tierId)) {
+      return res.status(400).json({ ok: false, error: "Invalid tierId." });
+    }
+
+    const db = getDb();
+    const paymentId = String(body.razorpay_payment_id);
+    const idempotencyRef = db.collection("webhookEvents").doc(`verify_${paymentId}`);
+    const counterRef = db.collection("counters").doc("foundingListener");
+
+    const result = await db.runTransaction(async (tx) => {
+      const existing = await tx.get(idempotencyRef);
+      const orderKey = body.razorpay_order_id || body.razorpay_subscription_id || "";
+      const orderSnap = orderKey ? await tx.get(db.collection("orders").doc(orderKey)) : null;
+
+      if (!uid && orderSnap && orderSnap.exists) {
+        uid = orderSnap.data().uid || "";
+      }
+      if (!uid) throw new Error("Missing user identity for entitlement grant.");
+
+      const userRef = db.collection("users").doc(uid);
+      if (existing.exists) {
+        const userSnap = await tx.get(userRef);
+        const counterSnap = await tx.get(counterRef);
+        return {
+          alreadyProcessed: true,
+          entitlement: userSnap.exists ? userSnap.data() : null,
+          remainingSpots: counterSnap.exists ? counterSnap.data().remainingSpots : FOUNDING_MAX_SPOTS,
+        };
+      }
+
+      let remainingSpots = FOUNDING_MAX_SPOTS;
+      let spotNumber = null;
+
+      if (tierId === "lifetime") {
+        const counterSnap = await tx.get(counterRef);
+        const cur = counterSnap.exists
+          ? counterSnap.data()
+          : { totalSpots: FOUNDING_MAX_SPOTS, remainingSpots: FOUNDING_MAX_SPOTS, claimedSpots: 0 };
+
+        if (Number(cur.remainingSpots ?? 0) <= 0) {
+          throw new Error("All 100 Founding Listener spots are already claimed.");
+        }
+
+        remainingSpots = Number(cur.remainingSpots) - 1;
+        spotNumber = Number(cur.claimedSpots || 0) + 1;
+
+        tx.set(
+          counterRef,
+          {
+            totalSpots: FOUNDING_MAX_SPOTS,
+            remainingSpots,
+            claimedSpots: spotNumber,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+
+      const plan = PLANS[tierId];
+      const expiresAt = plan.durationDays
+        ? new Date(Date.now() + plan.durationDays * 86400 * 1000).toISOString()
+        : null;
+
+      const entitlementUpdate = {
+        tier: plan.tier,
+        status: "active",
+        unlimitedAccess: true,
+        foundingBadge: tierId === "lifetime",
+        ...(spotNumber ? { foundingSpotNumber: spotNumber } : {}),
+        razorpayPaymentId: paymentId,
+        razorpayOrderId: body.razorpay_order_id || null,
+        razorpaySubscriptionId: body.razorpay_subscription_id || null,
+        expiresAt,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
+
+      tx.set(userRef, entitlementUpdate, { merge: true });
+      tx.set(idempotencyRef, {
+        eventType: "client_verify_checkout",
+        uid,
+        tierId,
+        paymentId,
+        processedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      return { alreadyProcessed: false, entitlement: entitlementUpdate, remainingSpots };
+    });
+
+    return res.status(200).json({ ok: true, ...result });
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err.message || "Payment verification failed." });
+  }
+};

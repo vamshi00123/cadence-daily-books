@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#12100c">
+  <title>VK Summary — Pricing &amp; Founding Listener Membership</title>
+  <meta name="description" content="Unlock every daily audio book summary, Studio Soundscapes, Recall decks, and Spark cards on VK Summary.">
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=20261227-1">
+</head>
+<body>
+  <div class="analog-grain-layer" aria-hidden="true"></div>
+
+  <header class="top-bar" role="banner">
+    <div class="top-bar-inner">
+      <a href="./" class="brand" aria-label="Back to VK Summary">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9" />
+            <path d="M9.5 8.5v7l6-3.5-6-3.5Z" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-name">VK Summary</span>
+      </a>
+
+      <nav class="top-actions" aria-label="Pricing navigation">
+        <a href="./" class="quiet-nav-btn">← Today's Edition</a>
+        <button type="button" class="quiet-nav-btn theme-cycle-btn" id="pricing-theme-btn">
+          <span class="mono" id="pricing-theme-label">Midnight Paper</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container pricing-page-container">
+    <header class="pricing-hero">
+      <div class="pricing-kicker mono">
+        <span>VK SUMMARY MEMBERSHIP</span>
+        <span class="founding-profile-badge hidden" id="founding-badge-pill">★ Founding Listener</span>
+      </div>
+      <h1 class="pricing-title">One calm morning ritual. Every great book unlocked.</h1>
+      <p class="pricing-subtitle">
+        Start with 1 free edition, test full Pro for ₹49/week, or claim one of 100 Founding Listener lifetime spots.
+      </p>
+    </header>
+
+    <div id="pricing-success-banner" class="pricing-alert pricing-alert-success hidden" role="status">
+      <span id="pricing-success-text"></span>
+      <a href="./" class="primary-btn">Start Listening →</a>
+    </div>
+
+    <div id="pricing-error-banner" class="pricing-alert pricing-alert-error hidden" role="alert">
+      <span id="pricing-error-text"></span>
+      <button type="button" class="mini-action-btn" id="pricing-retry-btn">Retry Checkout</button>
+    </div>
+
+    <!-- 4 Conversion-Optimized Tier Cards -->
+    <section class="pricing-grid" aria-label="Membership tiers">
+      <!-- 1. Free -->
+      <article class="tier-card">
+        <div>
+          <span class="eyebrow mono">TASTER</span>
+          <h2 class="tier-name">Free</h2>
+          <div class="tier-price-row">
+            <span class="tier-price mono">₹0</span>
+            <span class="tier-cadence">forever</span>
+          </div>
+          <p class="tier-desc">Strictly limited to listening to 1 full book edition before choosing a pass.</p>
+          <ul class="tier-features">
+            <li>• 1 Audio Book Edition only</li>
+            <li>• Live reading column</li>
+            <li class="muted-item">✕ 2nd book locked behind upgrade</li>
+          </ul>
+        </div>
+        <a href="./" class="ghost-btn tier-cta">Listen to 1 Free Book</a>
+      </article>
+
+      <!-- 2. Weekly Micro-Pass -->
+      <article class="tier-card">
+        <div>
+          <span class="eyebrow mono">7-DAY LOW-FRICTION TEST</span>
+          <h2 class="tier-name">Weekly Micro-Pass</h2>
+          <div class="tier-price-row">
+            <span class="tier-price mono">₹49</span>
+            <span class="tier-cadence">/ week</span>
+          </div>
+          <p class="tier-desc">Test the entire Pro sanctuary for 7 days. Less than one coffee; cancel anytime.</p>
+          <ul class="tier-features">
+            <li>• Unlimited Books &amp; Daily Editions</li>
+            <li>• Studio Soundscapes (Rain / Vinyl / Brown)</li>
+            <li>• 1-Minute Recall Decks &amp; Spark PNGs</li>
+            <li>• 3D Constellation Mind Palace</li>
+          </ul>
+        </div>
+        <button type="button" class="ghost-btn tier-cta" data-checkout-tier="weekly">
+          Start 7-Day Pass · ₹49
+        </button>
+      </article>
+
+      <!-- 3. Annual Pro (Best Value Elevated) -->
+      <article class="tier-card tier-card-featured">
+        <span class="best-value-pill mono">Best Value</span>
+        <div>
+          <span class="eyebrow mono" style="color: var(--accent);">₹125/MO — SAVE 41%</span>
+          <h2 class="tier-name">Annual Pro</h2>
+          <div class="tier-price-row">
+            <span class="tier-price mono" style="color: var(--accent);">₹1,499</span>
+            <span class="tier-cadence">/ year</span>
+          </div>
+          <p class="tier-desc">Lock in a full year of daily 5 AM briefings across Strategy, Money, Psychology &amp; Startups.</p>
+          <ul class="tier-features">
+            <li>• Everything in Pro Unlimited</li>
+            <li>• 365+ Daily Audio Editions</li>
+            <li>• Studio Soundscapes &amp; Recall Decks</li>
+            <li>• Spark Quote Cards &amp; Constellation</li>
+          </ul>
+        </div>
+        <button type="button" class="primary-btn tier-cta" data-checkout-tier="annual">
+          Unlock Annual Pro · ₹1,499
+        </button>
+      </article>
+
+      <!-- 4. Founding Listener Lifetime Deal (100-Spot Scarcity) -->
+      <article class="tier-card tier-card-founding">
+        <div>
+          <span class="eyebrow mono" style="color: var(--accent);">CAPPED AT 100 SPOTS</span>
+          <h2 class="tier-name">Founding Listener</h2>
+          <div class="tier-price-row">
+            <span class="tier-price mono">₹2,999</span>
+            <span class="tier-cadence">one-time</span>
+          </div>
+
+          <div class="scarcity-box">
+            <div class="scarcity-meta mono">
+              <span id="spots-left-label">100 of 100 spots left</span>
+              <span id="spots-pct-label" style="color: var(--accent);">0% claimed</span>
+            </div>
+            <div class="scarcity-track" aria-hidden="true">
+              <div class="scarcity-fill" id="spots-progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <ul class="tier-features">
+            <li>• Lifetime Pro Access (Pay once)</li>
+            <li>• Permanent Founding Listener Badge</li>
+            <li>• Every future archive &amp; audio upgrade</li>
+          </ul>
+        </div>
+        <button type="button" class="ghost-btn tier-cta tier-cta-accent" id="lifetime-checkout-btn" data-checkout-tier="lifetime">
+          Claim Founding Spot · ₹2,999
+        </button>
+      </article>
+    </section>
+
+    <!-- Razorpay Trust Strip -->
+    <div class="trust-strip mono">
+      <span>🔒 Secured by Razorpay 256-bit SSL</span>
+      <span>• UPI AutoPay / GPay / PhonePe</span>
+      <span>• Visa / Mastercard / RuPay</span>
+      <span>• Instant Firestore Unlock</span>
+    </div>
+
+    <!-- Scannable Feature Comparison Matrix -->
+    <section class="comparison-section" aria-labelledby="compare-heading">
+      <h2 id="compare-heading" class="section-serif-heading">Compare plans side by side</h2>
+      <div class="matrix-scroll">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Free (₹0)</th>
+              <th>Weekly (₹49)</th>
+              <th style="color: var(--accent);">Annual Pro (₹1,499)</th>
+              <th>Lifetime (₹2,999)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Daily Book Audio Summaries</td>
+              <td class="muted-cell">1 Book Only</td>
+              <td>Unlimited</td>
+              <td class="accent-cell">Unlimited</td>
+              <td>Unlimited Forever</td>
+            </tr>
+            <tr>
+              <td>Studio Soundscapes (Rain / Vinyl / Brown)</td>
+              <td class="muted-cell">—</td>
+              <td>Included</td>
+              <td class="accent-cell">Included</td>
+              <td>Included</td>
+            </tr>
+            <tr>
+              <td>1-Minute Recall Decks</td>
+              <td class="muted-cell">—</td>
+              <td>Included</td>
+              <td class="accent-cell">Included</td>
+              <td>Included</td>
+            </tr>
+            <tr>
+              <td>Spark Quote Cards (PNG Export)</td>
+              <td class="muted-cell">—</td>
+              <td>Unlimited</td>
+              <td class="accent-cell">Unlimited</td>
+              <td>Unlimited</td>
+            </tr>
+            <tr>
+              <td>3D Mind Palace Constellation Archive</td>
+              <td class="muted-cell">Locked after 1st book</td>
+              <td>Full Archive</td>
+              <td class="accent-cell">Full Archive</td>
+              <td>Full Archive</td>
+            </tr>
+            <tr>
+              <td>Founding Listener Profile Badge</td>
+              <td class="muted-cell">—</td>
+              <td class="muted-cell">—</td>
+              <td class="muted-cell">—</td>
+              <td>Permanent Badge</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3-Question FAQ Accordion -->
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading" class="section-serif-heading">Frequently asked questions</h2>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Which payment methods are supported (UPI AutoPay / Cards)?</summary>
+          <p>Razorpay Checkout supports UPI (GPay, PhonePe, Paytm, BHIM), UPI AutoPay mandates for Weekly and Annual plans, Visa/Mastercard/RuPay cards, and NetBanking.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I cancel anytime without lock-ins?</summary>
+          <p>Yes. Weekly Micro-Pass (₹49/wk) and Annual Pro (₹1,499/yr) can be cancelled anytime before your next renewal—your Pro access continues until the end of your current paid period.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How fast does Pro access unlock after payment?</summary>
+          <p>Instantly. Once Razorpay completes your payment, our serverless endpoint verifies the cryptographic signature, atomically updates Firestore, and unlocks the full library immediately.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Razorpay KYC-Compliant Legal Footer -->
+    <footer class="editorial-footer legal-footer">
+      <span class="footer-credit">VK Summary · <span class="mono" data-app-url>https://vk-summery.vercel.app</span></span>
+      <nav class="legal-links-nav" aria-label="Legal links">
+        <a data-legal-path="terms" href="legal.html#terms">Terms</a>
+        <a data-legal-path="privacy" href="legal.html#privacy">Privacy</a>
+        <a data-legal-path="refunds" href="legal.html#refunds">Refund &amp; Cancellation</a>
+        <a data-legal-path="contact" href="legal.html#contact">Contact</a>
+      </nav>
+    </footer>
+  </main>
+
+  <script src="pricing.js?v=20261227-1" defer></script>
+</body>
+</html>

@@ -1,9 +1,12 @@
-const CACHE_NAME = "cadence-v9";
+const CACHE_NAME = "cadence-v10";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261225-4",
-  "./app.js?v=20261225-3",
+  "./pricing.html",
+  "./legal.html",
+  "./styles.css?v=20261227-1",
+  "./app.js?v=20261227-1",
+  "./pricing.js?v=20261227-1",
   "./manifest.webmanifest",
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png"
@@ -28,12 +31,13 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-
-  // Never intercept byte-range requests (critical for smooth audio seeking & lock-screen playback)
   if (request.headers.has("range")) return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Never intercept Vercel serverless API endpoints
+  if (url.pathname.startsWith("/api/")) return;
 
   const isCodeOrData =
     request.mode === "navigate" ||
@@ -43,7 +47,6 @@ self.addEventListener("fetch", (event) => {
     url.pathname.endsWith(".css") ||
     url.pathname.includes("/data/");
 
-  // Network-first for HTML, CSS, JS, and daily JSON so code updates and daily books apply immediately
   if (isCodeOrData) {
     event.respondWith(
       fetch(request, { cache: "no-cache" })
@@ -59,7 +62,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Stale-while-revalidate for covers and static assets
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
