@@ -1,6 +1,127 @@
 {
-  "generatedAt": "2026-12-29T01:03:18+00:00",
+  "generatedAt": "2026-12-30T01:04:12+00:00",
   "books": [
+    {
+      "id": "2026-12-30-shoe-dog-phil-knight",
+      "date": "2026-12-30",
+      "slug": "shoe-dog-phil-knight",
+      "title": "Shoe Dog",
+      "subtitle": "The raw, unfiltered memoir of how a shy track runner built an empire on grit, debt, and a crazy idea.",
+      "author": "Phil Knight",
+      "authorShoutout": "Phil Knight gave us a rare masterclass in vulnerability, showing that massive success is rarely a straight line. To truly grasp the depth of his journey and support his legacy, you should absolutely buy the full book.",
+      "category": "Business & Strategy",
+      "publishedYear": "2014",
+      "coverPath": "assets/covers/shoe-dog-phil-knight.jpg",
+      "listenMinutes": 11,
+      "audioUrl": "assets/audio/2026-12-30-shoe-dog-phil-knight.mp3",
+      "copyrightNotice": "Independent book review & personal learning reflection. Original work and all credit belong to Phil Knight.",
+      "buyLinks": [
+        {
+          "label": "Buy on Bookshop.org",
+          "url": "https://bookshop.org/beta-search?keywords=Shoe+Dog+Phil+Knight"
+        },
+        {
+          "label": "Find on Amazon",
+          "url": "https://www.amazon.com/s?k=Shoe+Dog+Phil+Knight"
+        },
+        {
+          "label": "View on Open Library",
+          "url": "https://openlibrary.org/works/OL17825802W"
+        }
+      ],
+      "hook": "Picture a twenty-four-year-old kid sitting in a hotel room in Tokyo, staring at a pair of Japanese running shoes and realizing he has no money, no inventory, and no business plan. That wild, terrified moment in 1962 was the accidental birth of what would become Nike.",
+      "coreThesis": "Shoe Dog is not a sterile business playbook or a list of corporate hacks; it is a raw, sweat-soaked human story about survival, relentless faith, and the terrifying cost of building something from nothing against impossible odds.",
+      "beats": [
+        {
+          "id": "beat-1",
+          "phaseLabel": "01 · THE CRAZY IDEA",
+          "title": "A Spark in the Pacific",
+          "estimatedSeconds": 110,
+          "keyInsight": "Every legendary enterprise often begins as a foolish obsession that rational people would quickly dismiss.",
+          "narrative": "Let us take ourselves back to the early nineteen-sixties. Phil Knight, fresh out of business school with a brain full of theories and a pocket empty of cash, decides to test a wild hypothesis. He writes a paper for a Stanford seminar arguing that high-quality, lower-cost Japanese running shoes could crush the German dominance in the athletic footwear market. But Knight does not just write the paper and file it away. He catches a boat to Japan, talks his way into a meeting with executives at Onitsuka Tiger, and invents a company name on the spot: Blue Ribbon Sports. He has no shoes, no warehouse, and no legal entity. He just has a passionate belief and a nervous stomach. When the first shipment of Tiger shoes finally arrives in Oregon, Knight keeps them in the trunk of his Plymouth Valiant, driving to track meets across the Pacific Northwest out of the trunk of his car. This opening chapter of his life feels less like an entrepreneurial startup story and more like a suspense novel. We see a young man searching for meaning, desperate to leave his mark, yet completely unprepared for the financial cliff he is about to step off. It reminds us that behind every iconic brand we take for granted today lies a messy, chaotic origin story defined by sheer improvisational grit and an unwillingness to accept the status quo."
+        },
+        {
+          "id": "beat-2",
+          "phaseLabel": "02 · THE RUTHLESS GRIND",
+          "title": "Living on the Edge of Bankruptcy",
+          "estimatedSeconds": 110,
+          "keyInsight": "Cash flow is the oxygen of any enterprise, and early-stage survival is an unglamorous daily war against insolvency.",
+          "narrative": "If you ask most people what building a multi-billion-dollar company looks like, they imagine boardrooms, sleek designs, and champagne toasts. Phil Knight shatters that illusion with a brutal reality check. For the first decade of Blue Ribbon Sports, Knight lives in a state of perpetual, stomach-churning panic over money. He is constantly on the phone with bankers who treat him like a criminal, borrowing against his house, his car, and his future just to pay for the next shipping container of shoes. His bankers at Bank of America are forever threatening to pull the plug, and his small team of loyal misfits and former track runners are working around the clock without guarantees. Knight describes this era as a daily march through the valley of the shadow of debt. He is not sleeping; he is juggling creditors, managing erratic overseas manufacturers, and fighting off larger competitors who want to crush his fledgling business before it can walk. This section of the book is a masterclass in financial resilience. Knight shows us that entrepreneurship is rarely about having all the answers; it is about having the stomach to make payroll when your bank account balance looks like a telephone number in reverse. It is an exhausting, exhilarating dance on the edge of a financial precipice that tests the limits of human endurance."
+        },
+        {
+          "id": "beat-3",
+          "phaseLabel": "03 · THE SOUL OF THE BRAND",
+          "title": "Building the Tribe",
+          "estimatedSeconds": 110,
+          "keyInsight": "A great corporate culture is not built through HR policies, but through shared struggle, eccentric personalities, and deep trust.",
+          "narrative": "As Blue Ribbon Sports grows, Knight surrounds himself with a motley crew of characters who would never survive in a modern corporate culture. There is Jeff Johnson, the obsessive, philosophical salesman who writes thousands of letters to runners and opens the first retail store; Bowerman, the legendary, curmudgeon track coach who pours rubber into his wife's waffle iron to invent a better running sole; and a rotating cast of ex-cons, accountants, and dreamers who are collectively known as the Butts. They argue, they yell, they drink, and they completely transform the athletic footwear industry together. Knight is not an authoritarian boss giving grand motivational speeches. Instead, he trusts these idiosyncratic people, gives them immense autonomy, and lets them chase their own eccentric ideas. He creates an environment where everyone feels like they belong to a band of pirates rather than a shoe company. This chapter of the memoir highlights the profound power of tribal loyalty in business. Knight understands that people do not bleed for a corporation; they bleed for each other, for a shared mission, and for a leader who values their individuality. The camaraderie forged in those damp, cluttered Oregon offices became the invisible engine that powered Nike through its darkest storms."
+        },
+        {
+          "id": "beat-4",
+          "phaseLabel": "04 · THE BETRAYAL",
+          "title": "War with the Tiger",
+          "estimatedSeconds": 110,
+          "keyInsight": "Partnerships often sour when one party outgrows the other, forcing painful breakups and radical reinvention.",
+          "narrative": "Every great hero's journey requires a betrayal, and for Phil Knight, that betrayal comes from across the Pacific. After years of building Onitsuka Tiger into a massive success in America, Knight discovers that his Japanese partners are looking for a way to break their contract and take over distribution themselves. They try to squeeze Blue Ribbon Sports out of the market, cutting off supplies, questioning accounting practices, and playing hardball with a company that helped put them on the global map. For months, Knight is forced to navigate a high-stakes corporate chess match while his cash flow is strangled and his future hangs in the balance. It is a moment of profound heartbreak and anger for Knight, who viewed his relationship with the Japanese executives as a partnership built on mutual respect. But instead of folding, Knight uses the crisis as the catalyst to launch his own brand. He commissions a new logo from a design student for thirty-five dollars—the iconic Swoosh—and introduces the world to Nike, named after the Greek goddess of victory. This bitter divorce forces Knight to stop selling someone else's dream and start building his own. It is a stunning reminder that sometimes the worst external catastrophes are exactly what we need to discover our true, independent strength."
+        },
+        {
+          "id": "beat-5",
+          "phaseLabel": "05 · THE BIRTH OF NIKE",
+          "title": "Marketing as a Cultural Movement",
+          "estimatedSeconds": 110,
+          "keyInsight": "True marketing is not about selling a product features list; it is about championing an emotional truth and partnering with authentic icons.",
+          "narrative": "With the birth of Nike, Knight and his team shift from mere survival to cultural domination. They realize that shoes are not just pieces of rubber and leather for protecting feet; they are canvases for expression, rebellion, and human potential. Nike does something radical in the athletic world: instead of focusing solely on the technical specifications of their sneakers, they focus on the emotion of sport. They sign volatile, brilliant, rule-breaking athletes like Steve Prefontaine, John McEnroe, and later Michael Jordan. They treat athletes not as corporate billboards, but as artists and warriors. Knight describes the tense, thrilling negotiations and the leap of faith required to bet millions of dollars on unproven rookies who embody the rebellious spirit of the brand. Through brilliant advertising campaigns and a refusal to play by traditional corporate rules, Nike transforms sports culture globally. Knight shows us that marketing is most powerful when it taps into something primal inside the human spirit—the desire to push past our limits, defy expectations, and leave a mark on the world. The Swoosh stops being just a corporate logo and becomes a global badge of honor for anyone striving to be better."
+        },
+        {
+          "id": "beat-6",
+          "phaseLabel": "06 · LEGACY & REFLECTION",
+          "title": "The Meaning of the Journey",
+          "estimatedSeconds": 110,
+          "keyInsight": "The true reward of a grueling entrepreneurial journey is not the money made, but the resilience discovered within oneself.",
+          "narrative": "As Shoe Dog reaches its emotional crescendo, Phil Knight reflects on the staggering journey from selling shoes out of the trunk of a car to presiding over a global empire. He looks back at the friends lost, the near-bankruptcy panics, the health scares, and the immense sacrifices required to keep the enterprise alive. Yet, despite the billions of dollars and the worldwide fame, Knight's reflections are surprisingly tender and melancholic. He dedicates much of his later life to philanthropy and processing the heavy tolls that relentless ambition extracts from family life. He notes that while winning is vital, the magic was always in the journey itself—in the daily madness, the camaraderie of the team, and the sheer audacity of having a crazy idea and refusing to let it die. Knight offers a parting message for anyone starting out: do not stop. Even when you are terrified, even when the world tells you your idea is impossible, keep moving forward. Because the moment you stop moving is the moment the dream dies. Shoe Dog closes not as a manual on how to get rich, but as a deeply human meditation on the beauty of dedicating your life to a relentless pursuit, reminding every listener that the most meaningful stories are written by those who dare to lace up and step onto the track."
+        }
+      ],
+      "takeaways": [
+        {
+          "title": "The Paradox of Survival",
+          "explanation": "Early-stage business success is rarely about brilliant strategy; it is about outlasting financial catastrophes through sheer stubborn endurance."
+        },
+        {
+          "title": "Culture Over Hierarchy",
+          "explanation": "Unconventional teams thrive when leaders provide autonomy and trust eccentric individuals to chase a shared, passionate mission."
+        }
+      ],
+      "learnAndApply": [
+        {
+          "action": "Embrace the next financial or professional crisis as a forcing function for radical reinvention.",
+          "whyItWorks": "When external partners or circumstances force you out of your comfort zone, it often clears the path for your most authentic and successful work."
+        }
+      ],
+      "whatILearned": {
+        "reviewVerdict": "Shoe Dog is an absolute masterpiece of vulnerable memoir writing that demystifies entrepreneurship, though listeners should remember it represents one specific, intensely stressful path to success. It is honest about the personal costs of ambition in a way few business memoirs dare to be.",
+        "personalLessons": [
+          "I learned that financial near-death experiences are a normal part of building something truly original.",
+          "What stood out to me was how Knight's willingness to trust eccentric, flawed people created an unbreakable corporate culture.",
+          "I learned that marketing is most potent when it aligns with an emotional movement rather than a functional feature list."
+        ],
+        "whoShouldRead": "Entrepreneurs, creators, athletes, and anyone feeling stuck who needs a heavy dose of inspiration to keep fighting for their crazy ideas."
+      },
+      "mentalModels": [
+        "First Principles",
+        "Compounding Resiliency",
+        "Asymmetric Bet Making"
+      ],
+      "flashcards": [
+        {
+          "prompt": "What was the original name of Nike before the split with Onitsuka Tiger?",
+          "answer": "Blue Ribbon Sports."
+        },
+        {
+          "prompt": "How much did Phil Knight pay for the iconic Nike Swoosh design?",
+          "answer": "Thirty-five dollars."
+        }
+      ]
+    },
     {
       "id": "2026-12-29-the-intelligent-investor-ben",
       "date": "2026-12-29",
