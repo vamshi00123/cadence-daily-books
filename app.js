@@ -2507,6 +2507,8 @@
           errEl.classList.remove("hidden");
         }
       });
+      // Close native <dialog> top-layer so Razorpay Checkout appears in front
+      document.getElementById("upgrade-dialog")?.close();
       rzp.open();
     } catch (err) {
       if (errEl) {
