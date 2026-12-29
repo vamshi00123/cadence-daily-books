@@ -8,6 +8,22 @@ module.exports = async function handler(req, res) {
   const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || "";
   const supportEmail = process.env.SUPPORT_EMAIL || "support@vksummary.com";
 
+  // Public Firebase Web SDK config (non-secret client identifiers only)
+  const firebaseApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "";
+  const firebaseAuthDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "";
+  const firebaseProjectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID || "";
+  const firebaseAppId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "";
+
+  const firebaseWebConfig =
+    firebaseApiKey && firebaseAuthDomain && firebaseProjectId
+      ? {
+          apiKey: firebaseApiKey,
+          authDomain: firebaseAuthDomain,
+          projectId: firebaseProjectId,
+          ...(firebaseAppId ? { appId: firebaseAppId } : {}),
+        }
+      : null;
+
   let remainingSpots = FOUNDING_MAX_SPOTS;
   let claimedSpots = 0;
   let firestoreConfigured = false;
@@ -29,8 +45,11 @@ module.exports = async function handler(req, res) {
     ok: true,
     appUrl,
     supportEmail,
+    razorpayMode: process.env.RAZORPAY_MODE || (razorpayKeyId.startsWith("rzp_live_") ? "live" : "test"),
     razorpayConfigured: Boolean(razorpayKeyId),
     firestoreConfigured,
+    firebaseWebConfig,
+    adminConfigured: Boolean(process.env.ADMIN_EMAIL),
     foundingListener: {
       totalSpots: FOUNDING_MAX_SPOTS,
       remainingSpots,

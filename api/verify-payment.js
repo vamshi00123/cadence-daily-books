@@ -31,10 +31,12 @@ module.exports = async function handler(req, res) {
     }
 
     let uid = typeof body.userId === "string" ? body.userId.trim() : "";
+    let userEmail = typeof body.email === "string" ? body.email.trim() : "";
     const authHeader = req.headers.authorization || "";
     if (authHeader.startsWith("Bearer ")) {
       const decoded = await getAuth().verifyIdToken(authHeader.slice(7).trim());
       uid = decoded.uid;
+      userEmail = userEmail || decoded.email || "";
     }
 
     const tierId = typeof body.tierId === "string" ? body.tierId.trim() : "";
@@ -52,8 +54,9 @@ module.exports = async function handler(req, res) {
       const orderKey = body.razorpay_order_id || body.razorpay_subscription_id || "";
       const orderSnap = orderKey ? await tx.get(db.collection("orders").doc(orderKey)) : null;
 
-      if (!uid && orderSnap && orderSnap.exists) {
-        uid = orderSnap.data().uid || "";
+      if (orderSnap && orderSnap.exists) {
+        uid = uid || orderSnap.data().uid || "";
+        userEmail = userEmail || orderSnap.data().email || "";
       }
       if (!uid) throw new Error("Missing user identity for entitlement grant.");
 
@@ -102,8 +105,11 @@ module.exports = async function handler(req, res) {
         : null;
 
       const entitlementUpdate = {
+        uid,
+        ...(userEmail ? { email: userEmail } : {}),
         tier: plan.tier,
         status: "active",
+        isPro: true,
         unlimitedAccess: true,
         foundingBadge: tierId === "lifetime",
         ...(spotNumber ? { foundingSpotNumber: spotNumber } : {}),
@@ -115,6 +121,25 @@ module.exports = async function handler(req, res) {
       };
 
       tx.set(userRef, entitlementUpdate, { merge: true });
+      tx.set(
+        db.collection("payments").doc(paymentId),
+        {
+          paymentId,
+          userId: uid,
+          email: userEmail || null,
+          amountPaise: plan.amountPaise,
+          amountInr: plan.amountInr,
+          currency: "INR",
+          plan: plan.name,
+          tier: plan.tier,
+          status: "captured",
+          orderId: body.razorpay_order_id || null,
+          subscriptionId: body.razorpay_subscription_id || null,
+          eventType: "checkout.verified",
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
       tx.set(idempotencyRef, {
         eventType: "client_verify_checkout",
         uid,

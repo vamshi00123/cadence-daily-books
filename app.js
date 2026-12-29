@@ -1208,6 +1208,7 @@
 
   function startPlayback() {
     if (!state.currentBook) return;
+    if (!requestBookAccess(state.currentBook)) return;
     state.isPlaying = true;
     updatePlayButtonIcons(true);
 
@@ -2408,9 +2409,26 @@
     }
   }
 
+  let pendingBlockedBookForPay = null;
+
+  function loadRazorpaySdkForModal() {
+    if (window.Razorpay) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.async = true;
+      s.onload = () => resolve(true);
+      s.onerror = () => resolve(false);
+      document.body.appendChild(s);
+    });
+  }
+
   function openUpgradeModal(blockedBook) {
+    pendingBlockedBookForPay = blockedBook || null;
     const dlg = document.getElementById("upgrade-dialog");
     const titleEl = document.getElementById("upgrade-blocked-title");
+    const errEl = document.getElementById("upgrade-error-msg");
+    if (errEl) errEl.classList.add("hidden");
     if (titleEl) {
       titleEl.textContent = blockedBook?.title ? `"${blockedBook.title}"` : "unlimited editions";
     }
@@ -2421,6 +2439,114 @@
     }
   }
 
+  async function launchModalRazorpayCheckout(tierId) {
+    const errEl = document.getElementById("upgrade-error-msg");
+    if (errEl) errEl.classList.add("hidden");
+    const ent = readEntitlementState();
+
+    try {
+      const loaded = await loadRazorpaySdkForModal();
+      if (!loaded) throw new Error("Could not load Razorpay Checkout.");
+
+      const orderRes = await fetch("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tierId, userId: ent.userId }),
+      });
+      const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.ok) {
+        throw new Error(orderData.error || "Unable to start Razorpay checkout.");
+      }
+
+      const rzp = new window.Razorpay({
+        key: orderData.keyId,
+        name: "VK Summary",
+        description: orderData.planName,
+        ...(orderData.mode === "subscription"
+          ? { subscription_id: orderData.subscriptionId }
+          : { order_id: orderData.orderId, amount: orderData.amountPaise, currency: orderData.currency || "INR" }),
+        theme: { color: "#e0b038" },
+        handler: async (resp) => {
+          try {
+            const verifyRes = await fetch("/api/verify-payment", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ tierId, userId: ent.userId, ...resp }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.ok) throw new Error(verifyData.error || "Payment verification failed.");
+
+            const nextEnt = {
+              ...ent,
+              ...(verifyData.entitlement || {}),
+              isPro: true,
+              unlimitedAccess: true,
+              status: "active",
+            };
+            safeWriteJSON(ENTITLEMENT_KEY, nextEnt);
+            syncEntitlementBadgeUI();
+            document.getElementById("upgrade-dialog")?.close();
+            showToast(`Unlocked ${orderData.planName}!`);
+
+            if (pendingBlockedBookForPay) {
+              const b = pendingBlockedBookForPay;
+              pendingBlockedBookForPay = null;
+              renderBook(b);
+              startPlayback();
+            }
+          } catch (vErr) {
+            if (errEl) {
+              errEl.textContent = vErr.message;
+              errEl.classList.remove("hidden");
+            }
+          }
+        },
+      });
+      rzp.on("payment.failed", (fail) => {
+        if (errEl) {
+          errEl.textContent = fail?.error?.description || "Payment failed. Try another method.";
+          errEl.classList.remove("hidden");
+        }
+      });
+      rzp.open();
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err.message || "Checkout unavailable.";
+        errEl.classList.remove("hidden");
+      }
+    }
+  }
+
+  document.querySelectorAll("[data-upgrade-tier]").forEach((btn) => {
+    btn.addEventListener("click", () => launchModalRazorpayCheckout(btn.dataset.upgradeTier));
+  });
+
+  function syncBookListenWithServer(userId, bookId) {
+    fetch("/api/entitlement", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, bookId }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.ok) return;
+        const cur = readEntitlementState();
+        safeWriteJSON(ENTITLEMENT_KEY, {
+          ...cur,
+          tier: data.tier || cur.tier,
+          isPro: Boolean(data.isPro),
+          unlimitedAccess: Boolean(data.isPro),
+          unlockedBookIds: Array.isArray(data.allowedBookIds) ? data.allowedBookIds : cur.unlockedBookIds,
+        });
+        syncEntitlementBadgeUI();
+        if (data.allowed === false) {
+          pausePlayback();
+          openUpgradeModal(state.currentBook);
+        }
+      })
+      .catch(() => {});
+  }
+
   function requestBookAccess(book) {
     const bookId = typeof book === "string" ? book : book?.id;
     if (!bookId) return true;
@@ -2428,11 +2554,15 @@
     if (hasProEntitlement(ent)) return true;
 
     const list = Array.isArray(ent.unlockedBookIds) ? ent.unlockedBookIds : [];
-    if (list.includes(bookId)) return true;
+    if (list.includes(bookId)) {
+      syncBookListenWithServer(ent.userId, bookId);
+      return true;
+    }
 
     if (list.length < FREE_BOOK_CAP) {
       ent.unlockedBookIds = [...list, bookId];
       safeWriteJSON(ENTITLEMENT_KEY, ent);
+      syncBookListenWithServer(ent.userId, bookId);
       return true;
     }
 
@@ -2441,6 +2571,29 @@
   }
 
   syncEntitlementBadgeUI();
+  (() => {
+    const ent = readEntitlementState();
+    fetch(`/api/entitlement?userId=${encodeURIComponent(ent.userId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.ok) return;
+        safeWriteJSON(ENTITLEMENT_KEY, {
+          ...ent,
+          tier: data.tier || ent.tier,
+          status: data.status || ent.status,
+          isPro: Boolean(data.isPro),
+          unlimitedAccess: Boolean(data.isPro),
+          foundingBadge: Boolean(data.foundingBadge),
+          foundingSpotNumber: data.foundingSpotNumber || ent.foundingSpotNumber,
+          unlockedBookIds: Array.isArray(data.allowedBookIds) && data.allowedBookIds.length
+            ? data.allowedBookIds
+            : ent.unlockedBookIds,
+          expiresAt: data.expiresAt || ent.expiresAt,
+        });
+        syncEntitlementBadgeUI();
+      })
+      .catch(() => {});
+  })();
   fetch("/api/public-config", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : null))
     .then((cfg) => {

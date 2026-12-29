@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#12100c">
+  <title>VK Summary — Owner Admin Sanctuary</title>
+  <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=20261229-1">
+</head>
+<body>
+  <div class="analog-grain-layer" aria-hidden="true"></div>
+
+  <header class="top-bar" role="banner">
+    <div class="top-bar-inner">
+      <a href="./" class="brand" aria-label="Back to VK Summary">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.9" />
+            <path d="M9.5 8.5v7l6-3.5-6-3.5Z" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-name">VK Summary · Admin</span>
+      </a>
+      <nav class="top-actions" aria-label="Admin navigation">
+        <a href="./" class="quiet-nav-btn">← Live Site</a>
+        <button type="button" class="quiet-nav-btn hidden" id="admin-signout-btn">Sign Out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container admin-container">
+    <!-- Auth / Access Gate -->
+    <section id="admin-auth-gate" class="clean-card admin-gate-card">
+      <span class="eyebrow mono">OWNER-ONLY DASHBOARD · ADMIN_EMAIL LOCKED</span>
+      <h1 class="book-title" style="margin-top: 8px;">Sign in to VK Summary Admin</h1>
+      <p id="admin-gate-msg" class="legal-intro" style="margin-bottom: 1.2rem;">
+        Authenticate with your verified owner Firebase account (<code>ADMIN_EMAIL</code>) to view revenue, payments,
+        subscriptions, and listen to all summaries. Unauthorized accounts receive <code>403 Forbidden</code>.
+      </p>
+
+      <div id="admin-error-box" class="pricing-alert pricing-alert-error hidden" role="alert" style="margin: 0 0 1rem;">
+        <span id="admin-error-text"></span>
+        <a href="./" class="mini-action-btn">Return Home</a>
+      </div>
+
+      <div id="admin-auth-controls" class="admin-auth-stack">
+        <button type="button" class="primary-btn" id="admin-google-signin-btn">Continue with Google (Owner)</button>
+        <div class="divider-line" style="margin: 1rem 0;"></div>
+        <form id="admin-email-form" class="admin-email-form">
+          <label class="sr-only" for="admin-email-input">Owner Email</label>
+          <input type="email" id="admin-email-input" class="search-input" placeholder="Owner email (ADMIN_EMAIL)" required>
+          <label class="sr-only" for="admin-password-input">Password</label>
+          <input type="password" id="admin-password-input" class="search-input" placeholder="Firebase Auth password" required>
+          <button type="submit" class="ghost-btn">Sign In with Email</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Protected Admin Content (Hidden until 200 OK from /api/admin-data) -->
+    <div id="admin-dashboard" class="hidden">
+      <header class="admin-header-row">
+        <div>
+          <span class="eyebrow mono" id="admin-owner-badge">VERIFIED OWNER</span>
+          <h1 class="book-title" style="margin-top: 6px;">Revenue, Members &amp; Audio Vault</h1>
+        </div>
+        <button type="button" class="quiet-nav-btn" id="admin-refresh-btn">Refresh Data</button>
+      </header>
+
+      <!-- KPI Cards -->
+      <section class="admin-kpi-grid" aria-label="Key business metrics">
+        <article class="clean-card admin-kpi">
+          <span class="eyebrow mono">TOTAL REVENUE</span>
+          <strong class="admin-kpi-val mono" id="kpi-revenue">₹0</strong>
+          <span class="admin-kpi-sub" id="kpi-payments-count">0 verified payments</span>
+        </article>
+        <article class="clean-card admin-kpi">
+          <span class="eyebrow mono">ACTIVE SUBSCRIPTIONS</span>
+          <strong class="admin-kpi-val mono" id="kpi-subs">0</strong>
+          <span class="admin-kpi-sub" id="kpi-subs-expired">0 expired / cancelled</span>
+        </article>
+        <article class="clean-card admin-kpi">
+          <span class="eyebrow mono">FREE VS. PRO USERS</span>
+          <strong class="admin-kpi-val mono" id="kpi-users-ratio">0 / 0</strong>
+          <span class="admin-kpi-sub">Pro / Free listeners</span>
+        </article>
+        <article class="clean-card admin-kpi">
+          <span class="eyebrow mono">FOUNDING SPOTS LEFT</span>
+          <strong class="admin-kpi-val mono" id="kpi-founding">100 / 100</strong>
+          <span class="admin-kpi-sub">Capped ₹2,999 lifetime</span>
+        </article>
+      </section>
+
+      <!-- Embedded Audio Player for All Book Summaries -->
+      <section class="clean-card admin-section" aria-label="Embedded summary audio player">
+        <div class="admin-section-head">
+          <div>
+            <span class="eyebrow mono">OWNER LISTENING ROOM</span>
+            <h2 class="section-serif-heading" style="margin: 4px 0 0;">Listen to Every Book Summary</h2>
+          </div>
+          <span class="mono" id="admin-now-playing-label" style="color: var(--accent); font-size: 0.78rem;">Select an edition</span>
+        </div>
+
+        <audio id="admin-audio-player" controls preload="none" class="admin-audio-el"></audio>
+        <div id="admin-books-list" class="admin-books-grid"></div>
+      </section>
+
+      <!-- Full Payment History -->
+      <section class="clean-card admin-section" aria-label="Payment history">
+        <span class="eyebrow mono">RAZORPAY + FIRESTORE LEDGER</span>
+        <h2 class="section-serif-heading" style="margin: 4px 0 12px;">Payment History</h2>
+        <div class="matrix-scroll">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Who Paid</th>
+                <th>Amount</th>
+                <th>Plan</th>
+                <th>Status</th>
+                <th>Payment ID</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody id="admin-payments-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Users & Subscriptions -->
+      <section class="clean-card admin-section" aria-label="Users and subscriptions">
+        <span class="eyebrow mono">ENTITLEMENTS</span>
+        <h2 class="section-serif-heading" style="margin: 4px 0 12px;">Users &amp; Subscriptions</h2>
+        <div class="matrix-scroll">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>User / Email</th>
+                <th>Tier</th>
+                <th>Status</th>
+                <th>Pro</th>
+                <th>Books Used</th>
+                <th>Expires / Updated</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="admin.js?v=20261229-1" defer></script>
+</body>
+</html>

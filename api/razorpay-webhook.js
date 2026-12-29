@@ -2,7 +2,6 @@ const crypto = require("crypto");
 const { admin, getDb } = require("./_lib/firebaseAdmin");
 const { FOUNDING_MAX_SPOTS, PLANS } = require("./_lib/plans");
 
-// Disable Vercel's automatic body parsing so HMAC-SHA256 runs on exact raw bytes
 async function readRawBody(req) {
   if (typeof req.rawBody === "string" || Buffer.isBuffer(req.rawBody)) {
     return Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.from(req.rawBody, "utf8");
@@ -72,16 +71,18 @@ const handler = async function (req, res) {
         return { duplicate: true, eventId };
       }
 
-      // Look up uid / tierId from notes or fallback to stored orders collection
       let uid = notes.uid || "";
       let tierId = notes.tierId || "";
+      let userEmail = paymentEntity?.email || notes.email || "";
       const lookupId = subEntity?.id || paymentEntity?.order_id || orderEntity?.id || "";
 
-      if ((!uid || !tierId) && lookupId) {
+      if ((!uid || !tierId || !userEmail) && lookupId) {
         const orderSnap = await tx.get(db.collection("orders").doc(lookupId));
         if (orderSnap.exists) {
-          uid = uid || orderSnap.data().uid || "";
-          tierId = tierId || orderSnap.data().tierId || "";
+          const od = orderSnap.data();
+          uid = uid || od.uid || "";
+          tierId = tierId || od.tierId || "";
+          userEmail = userEmail || od.email || "";
         }
       }
 
@@ -145,8 +146,11 @@ const handler = async function (req, res) {
         tx.set(
           userRef,
           {
+            uid,
+            ...(userEmail ? { email: userEmail } : {}),
             tier: "founding_lifetime",
             status: "active",
+            isPro: true,
             unlimitedAccess: true,
             foundingBadge: true,
             foundingSpotNumber: nextClaimed,
@@ -159,7 +163,7 @@ const handler = async function (req, res) {
         );
       }
 
-      // Case 2: Weekly / Annual Subscription activated or renewed
+      // Case 2: Weekly / Annual Subscription activated or charged
       if (
         (tierId === "weekly" || tierId === "annual") &&
         (eventType === "subscription.activated" || eventType === "subscription.charged" || eventType === "payment.captured")
@@ -167,8 +171,11 @@ const handler = async function (req, res) {
         tx.set(
           userRef,
           {
+            uid,
+            ...(userEmail ? { email: userEmail } : {}),
             tier: tierId,
             status: "active",
+            isPro: true,
             unlimitedAccess: true,
             razorpaySubscriptionId: subEntity?.id || lookupId || null,
             razorpayPaymentId: paymentEntity?.id || null,
@@ -179,7 +186,7 @@ const handler = async function (req, res) {
         );
       }
 
-      // Case 3: Subscription cancelled, halted, or expired
+      // Case 3: Subscription cancelled, halted, or completed
       if (
         eventType === "subscription.cancelled" ||
         eventType === "subscription.halted" ||
@@ -188,10 +195,40 @@ const handler = async function (req, res) {
         tx.set(
           userRef,
           {
+            uid,
             status: eventType === "subscription.cancelled" ? "cancelled" : "inactive",
+            isPro: false,
             unlimitedAccess: false,
             tier: "free",
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+
+      // Store normalized payment record for Admin Dashboard ledger
+      if (
+        paymentEntity?.id &&
+        (eventType === "payment.captured" || eventType === "subscription.charged" || eventType === "order.paid")
+      ) {
+        const amountPaise = Number(paymentEntity.amount || PLANS[tierId]?.amountPaise || 0);
+        tx.set(
+          db.collection("payments").doc(String(paymentEntity.id)),
+          {
+            paymentId: String(paymentEntity.id),
+            userId: uid,
+            email: userEmail || paymentEntity.email || null,
+            amountPaise,
+            amountInr: Math.round(amountPaise / 100),
+            currency: paymentEntity.currency || "INR",
+            plan: PLANS[tierId]?.name || tierId || "Membership",
+            tier: PLANS[tierId]?.tier || tierId || "pro",
+            status: paymentEntity.status || "captured",
+            method: paymentEntity.method || null,
+            orderId: paymentEntity.order_id || orderEntity?.id || null,
+            subscriptionId: subEntity?.id || null,
+            eventType,
+            timestamp: admin.firestore.FieldValue.serverTimestamp(),
           },
           { merge: true }
         );

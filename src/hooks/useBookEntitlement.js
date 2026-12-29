@@ -7,6 +7,7 @@ const DEFAULT_ENTITLEMENT = {
   userId: "",
   tier: "free", // "free" | "weekly" | "annual" | "founding_lifetime"
   status: "active",
+  isPro: false,
   unlimitedAccess: false,
   foundingBadge: false,
   foundingSpotNumber: null,
@@ -36,7 +37,7 @@ export function isProEntitlement(entitlement) {
     if (!entitlement.expiresAt) return true;
     return Date.parse(entitlement.expiresAt) > Date.now();
   }
-  return Boolean(entitlement.unlimitedAccess);
+  return Boolean(entitlement.isPro || entitlement.unlimitedAccess);
 }
 
 /**
@@ -122,10 +123,16 @@ export function useBookEntitlement(options = {}) {
       if (list.includes(bookId)) return true;
 
       if (list.length < FREE_BOOK_LIMIT) {
+        const nextIds = [...list, bookId];
         persistLocal({
           ...entitlement,
-          unlockedBookIds: [...list, bookId],
+          unlockedBookIds: nextIds,
         });
+        fetch("/api/entitlement", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: entitlement.userId, bookId }),
+        }).catch(() => {});
         return true;
       }
 

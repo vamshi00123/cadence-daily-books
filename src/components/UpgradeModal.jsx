@@ -1,18 +1,89 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 
 const APP_URL =
   (typeof process !== "undefined" && (process.env?.NEXT_PUBLIC_APP_URL || process.env?.APP_URL)) ||
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_APP_URL) ||
   "https://vk-summery.vercel.app";
 
+function loadRazorpayCheckoutSdk() {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.async = true;
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
 export function UpgradeModal({
   isOpen,
   onClose,
   blockedBook = null,
   onSelectTier,
+  onUnlocked,
+  userId = "",
   foundingSpotsLeft = 100,
   pricingPath = "/pricing.html",
 }) {
+  const [checkoutError, setCheckoutError] = useState("");
+  const [busyTier, setBusyTier] = useState(null);
+
+  const launchDirectCheckout = async (tierId) => {
+    if (onSelectTier) {
+      onSelectTier(tierId);
+      return;
+    }
+    setCheckoutError("");
+    setBusyTier(tierId);
+    try {
+      const loaded = await loadRazorpayCheckoutSdk();
+      if (!loaded) throw new Error("Unable to load Razorpay Checkout.");
+      const orderRes = await fetch("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tierId, userId: userId || `vk_${Date.now()}` }),
+      });
+      const orderData = await orderRes.json();
+      if (!orderRes.ok || !orderData.ok) throw new Error(orderData.error || "Order creation failed.");
+
+      const rzp = new window.Razorpay({
+        key: orderData.keyId,
+        name: "VK Summary",
+        description: orderData.planName,
+        ...(orderData.mode === "subscription"
+          ? { subscription_id: orderData.subscriptionId }
+          : { order_id: orderData.orderId, amount: orderData.amountPaise, currency: orderData.currency || "INR" }),
+        theme: { color: "#e0b038" },
+        modal: { ondismiss: () => setBusyTier(null) },
+        handler: async (resp) => {
+          const vRes = await fetch("/api/verify-payment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tierId, userId, ...resp }),
+          });
+          const vData = await vRes.json();
+          setBusyTier(null);
+          if (!vRes.ok || !vData.ok) {
+            setCheckoutError(vData.error || "Signature verification failed.");
+            return;
+          }
+          onUnlocked?.(vData.entitlement);
+          onClose?.();
+        },
+      });
+      rzp.on("payment.failed", (f) => {
+        setBusyTier(null);
+        setCheckoutError(f?.error?.description || "Payment declined.");
+      });
+      rzp.open();
+    } catch (err) {
+      setBusyTier(null);
+      setCheckoutError(err.message || "Checkout unavailable.");
+    }
+  };
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKey = (e) => {
@@ -88,11 +159,18 @@ export function UpgradeModal({
           unlimited books, Studio Soundscapes, 1-Minute Recall decks, Spark cards, and the 3D Constellation archive.
         </p>
 
+        {checkoutError && (
+          <p className="mt-2 text-xs" style={{ color: "var(--danger, #e25d5d)", fontFamily: "var(--font-mono)" }}>
+            {checkoutError}
+          </p>
+        )}
+
         {/* Quick Conversion Options */}
         <div className="mt-5 grid gap-3">
           <button
             type="button"
-            onClick={() => (onSelectTier ? onSelectTier("annual") : (window.location.href = `${cleanAppUrl}${pricingPath}?tier=annual`))}
+            disabled={busyTier === "annual"}
+            onClick={() => launchDirectCheckout("annual")}
             className="flex w-full items-center justify-between rounded-[15px] p-4 text-left transition-transform hover:-translate-y-0.5"
             style={{
               backgroundColor: "var(--surface-elevated, #241f17)",
@@ -125,7 +203,8 @@ export function UpgradeModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => (onSelectTier ? onSelectTier("weekly") : (window.location.href = `${cleanAppUrl}${pricingPath}?tier=weekly`))}
+              disabled={busyTier === "weekly"}
+              onClick={() => launchDirectCheckout("weekly")}
               className="rounded-[15px] p-3.5 text-left transition-colors"
               style={{
                 backgroundColor: "var(--surface-elevated, #241f17)",
@@ -143,8 +222,8 @@ export function UpgradeModal({
 
             <button
               type="button"
-              disabled={foundingSpotsLeft <= 0}
-              onClick={() => (onSelectTier ? onSelectTier("lifetime") : (window.location.href = `${cleanAppUrl}${pricingPath}?tier=lifetime`))}
+              disabled={foundingSpotsLeft <= 0 || busyTier === "lifetime"}
+              onClick={() => launchDirectCheckout("lifetime")}
               className="rounded-[15px] p-3.5 text-left transition-colors disabled:opacity-50"
               style={{
                 backgroundColor: "var(--surface-elevated, #241f17)",

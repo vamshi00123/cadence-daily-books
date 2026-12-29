@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.razorpay.com; media-src 'self' blob:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.googleapis.com https://*.firebaseio.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://checkout.razorpay.com https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.razorpay.com https://*.googleusercontent.com; media-src 'self' blob:; connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.firebaseapp.com https://accounts.google.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#12100C">
   <meta name="description" content="VK Summary — A living sensory book audio sanctuary. Reviewed & narrated by VK.">
@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261227-1">
+  <link rel="stylesheet" href="styles.css?v=20261229-1">
 </head>
 <body class="state-aura">
   <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
@@ -482,8 +482,10 @@
       Studio Soundscapes, 1-Minute Recall decks, Spark quote cards, and the 3D Mind Palace archive:
     </p>
 
+    <p id="upgrade-error-msg" class="mono hidden" style="color: var(--danger); font-size: 0.78rem; margin: 0 0 10px;"></p>
+
     <div class="upgrade-options-stack">
-      <a href="pricing.html?tier=annual" class="upgrade-option upgrade-option-featured">
+      <button type="button" data-upgrade-tier="annual" class="upgrade-option upgrade-option-featured" style="text-align: left; cursor: pointer;">
         <div>
           <div class="upgrade-option-head">
             <strong>Annual Pro</strong>
@@ -492,30 +494,30 @@
           <span class="upgrade-option-sub">₹125/mo billed yearly · Full Pro access</span>
         </div>
         <span class="mono upgrade-option-price">₹1,499/yr</span>
-      </a>
+      </button>
 
       <div class="upgrade-option-pair">
-        <a href="pricing.html?tier=weekly" class="upgrade-option">
+        <button type="button" data-upgrade-tier="weekly" class="upgrade-option" style="text-align: left; cursor: pointer;">
           <span class="eyebrow mono">7-Day Trial</span>
           <strong>Weekly Pass</strong>
           <span class="mono upgrade-option-price">₹49/wk</span>
-        </a>
-        <a href="pricing.html?tier=lifetime" class="upgrade-option" id="upgrade-lifetime-link">
+        </button>
+        <button type="button" data-upgrade-tier="lifetime" class="upgrade-option" id="upgrade-lifetime-link" style="text-align: left; cursor: pointer;">
           <span class="eyebrow mono" id="upgrade-spots-badge">100/100 Spots Left</span>
           <strong>Founding Lifetime</strong>
           <span class="mono upgrade-option-price">₹2,999</span>
-        </a>
+        </button>
       </div>
     </div>
 
     <div class="upgrade-modal-foot">
-      <span class="mono">UPI AutoPay · Cards · Instant Unlock</span>
+      <span class="mono">Razorpay Test/Live · UPI &amp; Cards · Instant Unlock</span>
       <a href="pricing.html" class="text-link-btn">Compare all 4 tiers →</a>
     </div>
   </dialog>
 
   <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261227-1" defer></script>
+  <script src="app.js?v=20261229-1" defer></script>
 </body>
 </html>

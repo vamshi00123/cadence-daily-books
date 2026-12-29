@@ -2180,3 +2180,58 @@ body.state-focus .editorial-footer:hover {
 .legal-section h2 { font-family: var(--font-serif); margin: 6px 0 10px; font-size: 1.35rem; }
 .legal-section ul { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 8px; }
 .legal-link { color: var(--accent); font-weight: 600; }
+
+/* ==========================================================================
+   OWNER ADMIN DASHBOARD (/admin)
+   ========================================================================== */
+
+.admin-container { max-width: 1080px; padding-top: 2rem; padding-bottom: 4rem; }
+.admin-gate-card { max-width: 520px; margin: 2.5rem auto; }
+.admin-auth-stack { display: flex; flex-direction: column; gap: 10px; }
+.admin-email-form { display: flex; flex-direction: column; gap: 10px; }
+
+.admin-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 1.5rem;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 1.5rem;
+}
+@media (max-width: 900px) { .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .admin-kpi-grid { grid-template-columns: 1fr; } }
+
+.admin-kpi { display: flex; flex-direction: column; gap: 6px; padding: 18px; }
+.admin-kpi-val { font-size: 1.75rem; font-weight: 700; color: var(--accent); }
+.admin-kpi-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+.admin-section { margin-bottom: 1.5rem; }
+.admin-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.admin-audio-el { width: 100%; margin-bottom: 14px; border-radius: 10px; }
+.admin-books-grid { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.admin-book-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+.admin-book-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

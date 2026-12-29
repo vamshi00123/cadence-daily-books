@@ -15,6 +15,8 @@ rules_version = '2';
 //      - displayName: string (optional, 1..100 chars)
 //      - tier: string (required, enum: 'free' | 'weekly' | 'annual' | 'founding_lifetime'; client create must be 'free')
 //      - status: string (required, enum: 'active' | 'inactive' | 'cancelled'; client create must be 'active')
+//      - isPro: bool (optional on client create; if present must be false; server-managed via Admin SDK)
+//      - unlimitedAccess: bool (server-only via Admin SDK; forbidden on client create)
 //      - foundingBadge: bool (required; client create must be false)
 //      - foundingSpotNumber: int (server-only via Admin SDK; forbidden on client create)
 //      - allowedBookIds: list<string> (required; client create size <= 1, each item ^[a-zA-Z0-9_-]{1,128}$)
@@ -29,9 +31,17 @@ rules_version = '2';
 //    Access:
 //      - Owner may get their own document and create an initial safe 'free' profile.
 //      - Listing users, client updates, and client deletes are completely blocked to
-//        prevent PII leaks and client-side tier, book-count, or billing tampering.
+//        prevent PII leaks and client-side tier, isPro, book-count, or billing tampering.
 //
-// 2. Collection: counters
+// 2. Collection: payments
+//    Document ID: {paymentId} (Razorpay payment ID)
+//    Fields:
+//      - paymentId, userId, email, amountPaise, amountInr, currency, plan, tier,
+//        status, method, orderId, subscriptionId, eventType, timestamp (Admin SDK only)
+//    Access: Strictly server-only (no client read or write; accessed only by Admin SDK
+//      via /api/verify-payment, /api/razorpay-webhook, and /api/admin-data).
+//
+// 3. Collection: counters
 //    Document ID: {counterId} (specifically 'foundingListener')
 //    Fields:
 //      - remainingSpots: int (0..100)
@@ -44,12 +54,12 @@ rules_version = '2';
 //      - Zero PII is stored in this document.
 //      - Listing and all client writes are completely blocked (Admin SDK only).
 //
-// 3. Collection: webhookEvents
+// 4. Collection: webhookEvents
 //    Document ID: {eventId} (Razorpay webhook event ID for idempotency)
 //    Fields: event metadata, payload hash, processedAt (Admin SDK only)
 //    Access: Strictly server-only (no client read or write).
 //
-// 4. Collection: orders
+// 5. Collection: orders
 //    Document ID: {orderId} (Razorpay order ID)
 //    Fields: uid, tier, amount, currency, status, createdAt (Admin SDK only)
 //    Access: Strictly server-only (no client read or write).
@@ -144,6 +154,7 @@ service cloud.firestore {
         'displayName',
         'tier',
         'status',
+        'isPro',
         'foundingBadge',
         'booksListenedCount',
         'allowedBookIds',
@@ -156,7 +167,8 @@ service cloud.firestore {
         'razorpaySubscriptionId',
         'razorpayOrderId',
         'razorpayPaymentId',
-        'expiresAt'
+        'expiresAt',
+        'unlimitedAccess'
       ];
 
       return hasRequiredFields(requiredFields) &&
@@ -177,6 +189,7 @@ service cloud.firestore {
         data.tier == 'free' &&
         data.status is string &&
         data.status == 'active' &&
+        (!('isPro' in data) || (data.isPro is bool && data.isPro == false)) &&
         data.foundingBadge is bool &&
         data.foundingBadge == false &&
         data.booksListenedCount is int &&
@@ -199,11 +212,16 @@ service cloud.firestore {
       // Owner may initialize a safe default free profile if missing
       allow create: if isOwner(uid) && isValidInitialUser(request.resource.data, uid);
 
-      // Block ALL client-side updates and deletes; entitlements, listen counts,
-      // allowedBookIds, founding badges, and Razorpay IDs are written strictly
+      // Block ALL client-side updates and deletes; isPro, tier, booksListenedCount,
+      // allowedBookIds, founding badges, and Razorpay payment fields are written strictly
       // by backend API endpoints / webhooks via Firebase Admin SDK.
       allow update: if false;
       allow delete: if false;
+    }
+
+    // Razorpay payment ledger records (strictly server-only; accessed via Admin SDK)
+    match /payments/{paymentId} {
+      allow read, write: if false;
     }
 
     // Scarcity counters (e.g., Founding Listener 100-spot cap)
