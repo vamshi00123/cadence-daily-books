@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadence-v21";
+const CACHE_NAME = "cadence-v22";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,7 @@ const SHELL_ASSETS = [
   "./admin.html",
   "./styles.css?v=20261229-6",
   "./app.js?v=20261229-6",
-  "./pricing.js?v=20261227-1",
+  "./pricing.js?v=20261229-6",
   "./podcast.js?v=20261227-2",
   "./admin.js?v=20261229-6",
   "./manifest.webmanifest",

@@ -6,7 +6,7 @@
 
   let runtimeConfig = {
     appUrl: window.location.origin,
-    supportEmail: "support@vksummary.com",
+    supportEmail: "vamshithink@gmail.com",
     foundingListener: { totalSpots: 100, remainingSpots: 100, claimedSpots: 0, soldOut: false },
   };
   let lastFailedTier = null;
@@ -53,7 +53,7 @@
       a.href = `${base}/legal.html#${a.dataset.legalPath}`;
     });
     document.querySelectorAll("[data-support-mail]").forEach((a) => {
-      const email = runtimeConfig.supportEmail || "support@vksummary.com";
+      const email = runtimeConfig.supportEmail || "vamshithink@gmail.com";
       a.href = `mailto:${email}`;
       a.textContent = email;
     });

@@ -6,7 +6,7 @@ module.exports = async function handler(req, res) {
 
   const appUrl = getAppUrl();
   const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || "";
-  const supportEmail = process.env.SUPPORT_EMAIL || "support@vksummary.com";
+  const supportEmail = process.env.SUPPORT_EMAIL || "vamshithink@gmail.com";
 
   // Public Firebase Web SDK config (non-secret client identifiers only)
   const firebaseApiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "";
