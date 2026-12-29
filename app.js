@@ -2330,7 +2330,8 @@
       });
     });
 
-    [dom.archiveDialog, dom.sparksDialog, dom.privacyDialog, dom.supportDialog].forEach((dlg) => {
+    [dom.archiveDialog, dom.sparksDialog, dom.privacyDialog].forEach((dlg) => {
+      if (!dlg) return;
       dlg.addEventListener("click", (e) => {
         if (e.target === dlg) dlg.close();
       });

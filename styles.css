@@ -2589,3 +2589,59 @@ body.state-focus .editorial-footer:hover {
     animation: none;
   }
 }
+
+/* Admin Card Surfaces, Typography & Auth Gate Controls */
+.premium-card {
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
+}
+
+.section-serif-title {
+  margin: 6px 0 8px;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.section-muted-copy {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.auth-status-banner {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.auth-status-banner.is-error {
+  border-color: rgba(217, 119, 112, 0.55);
+  background: rgba(217, 119, 112, 0.12);
+  color: #f3b1ab;
+}
+
+[data-theme="paper"] .auth-status-banner.is-error {
+  color: #9e2a2b;
+}
+
+button.admin-mini-stat {
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+button.admin-mini-stat:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
