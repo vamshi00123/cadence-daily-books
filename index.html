@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261229-1">
+  <link rel="stylesheet" href="styles.css?v=20261229-2">
 </head>
 <body class="state-aura">
   <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
@@ -64,6 +64,9 @@
           <div class="quiet-menu-dropdown hidden" id="quiet-menu-dropdown" role="menu">
             <button type="button" class="menu-item-btn" id="open-archive-btn" role="menuitem">
               <span>Mind Palace &amp; Archive</span>
+            </button>
+            <button type="button" class="menu-item-btn" id="open-recall-btn" role="menuitem">
+              <span>1-Minute Recall Deck</span>
             </button>
             <button type="button" class="menu-item-btn" id="open-sparks-btn" role="menuitem">
               <span>Saved Sparks</span>
@@ -183,6 +186,7 @@
           <div class="spotlight-top">
             <span class="mono spotlight-phase" id="active-beat-phase"></span>
             <div class="spotlight-actions">
+              <button type="button" class="mini-action-btn" id="inline-recall-btn" aria-label="Open 1-Minute Recall Deck">Recall</button>
               <button type="button" class="mini-action-btn" id="prev-beat-btn" aria-label="Previous chapter">Prev</button>
               <button type="button" class="mini-action-btn" id="next-beat-btn" aria-label="Next chapter">Next</button>
             </div>
@@ -400,6 +404,72 @@
     </div>
   </dialog>
 
+  <!-- 1-Minute Recall Deck & Notes Modal -->
+  <dialog id="recall-dialog" class="modal-dialog modal-wide" aria-labelledby="recall-dialog-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono">1-MINUTE RECALL DECK &amp; NOTES</span>
+        <h2 id="recall-dialog-title">Lock In Today's Key Ideas</h2>
+      </div>
+      <button type="button" class="icon-only-btn" data-close-dialog="recall-dialog" aria-label="Close recall deck">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="lounge-two-col">
+      <div class="deck-column">
+        <div class="deck-header">
+          <div>
+            <span class="eyebrow mono">3D INDEX CARDS</span>
+            <h3 class="panel-heading" style="margin: 4px 0 0;">Active Recall</h3>
+          </div>
+          <span class="mono deck-counter" id="deck-counter">1 / 1</span>
+        </div>
+
+        <div class="deck-stage" id="deck-stage">
+          <div class="deck-ghost deck-ghost-2" aria-hidden="true"></div>
+          <div class="deck-ghost deck-ghost-1" aria-hidden="true"></div>
+
+          <div class="recall-card-wrap" id="recall-card-wrap" tabindex="0" role="button" aria-label="Flashcard. Tap to flip, swipe right if got it, swipe left to review again">
+            <div class="recall-card-inner" id="recall-card-inner">
+              <div class="recall-face recall-front">
+                <span class="mono face-tag">QUESTION · TAP TO FLIP</span>
+                <p class="face-text" id="deck-front-text"></p>
+                <span class="mono swipe-cue">Swipe left: review · Swipe right: got it</span>
+              </div>
+              <div class="recall-face recall-back">
+                <span class="mono face-tag">INSIGHT · TAP TO FLIP</span>
+                <p class="face-text" id="deck-back-text"></p>
+                <span class="mono swipe-cue">Swipe left: review · Swipe right: got it</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="deck-controls">
+          <button type="button" class="mini-action-btn" id="deck-again-btn">Review again</button>
+          <button type="button" class="mini-action-btn" id="deck-flip-btn">Flip card</button>
+          <button type="button" class="mini-action-btn deck-got-btn" id="deck-got-btn">Got it</button>
+        </div>
+      </div>
+
+      <div class="clean-card">
+        <span class="eyebrow mono">VK'S NOTES &amp; VERDICT</span>
+        <h3 class="panel-heading" id="book-subtitle"></h3>
+        <p class="thesis-copy" id="book-thesis"></p>
+        <p class="verdict-copy" id="learned-verdict"></p>
+        <ul class="clean-list" id="learned-lessons-list"></ul>
+
+        <div class="divider-line"></div>
+        <span class="eyebrow mono">TRY THIS TODAY</span>
+        <div class="stack-list" id="apply-list"></div>
+        <p class="who-read" id="learned-who" style="display: none;"></p>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Saved Sparks Modal -->
   <dialog id="sparks-dialog" class="modal-dialog" aria-labelledby="sparks-dialog-title">
     <div class="modal-header">
@@ -518,6 +588,6 @@
 
   <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261229-1" defer></script>
+  <script src="app.js?v=20261229-2" defer></script>
 </body>
 </html>

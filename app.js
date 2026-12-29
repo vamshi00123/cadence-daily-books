@@ -56,7 +56,7 @@
     deckTotal: 0,
     // Spatial Binaural Ambience Mixer
     ambienceMode: "off",
-    ambienceVol: 0.18,
+    ambienceVol: 0.28,
     binauralEnabled: true,
     ambienceCtx: null,
     ambienceGain: null,
@@ -1367,18 +1367,22 @@
     } catch { /* ignore */ }
   }
 
-  function startAmbienceAudio(mode) {
+  async function startAmbienceAudio(mode) {
     stopAmbienceAudio();
     if (mode === "off") return;
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
+      if (!AudioCtx) {
+        showToast("Web Audio is not supported in this browser.");
+        return;
+      }
       if (!state.ambienceCtx) state.ambienceCtx = new AudioCtx();
       const ctx = state.ambienceCtx;
-      if (ctx.state === "suspended") ctx.resume();
+      if (ctx.state === "suspended") await ctx.resume();
 
       const masterGain = ctx.createGain();
-      masterGain.gain.value = state.ambienceVol;
+      const baseVol = Math.max(0.05, Number(state.ambienceVol || 0.28));
+      masterGain.gain.value = baseVol;
       masterGain.connect(ctx.destination);
       state.ambienceGain = masterGain;
 
@@ -1390,7 +1394,7 @@
       const destNode = panner || masterGain;
 
       const sampleRate = ctx.sampleRate;
-      const length = sampleRate * 3;
+      const length = sampleRate * 4;
       const buffer = ctx.createBuffer(1, length, sampleRate);
       const data = buffer.getChannelData(0);
 
@@ -1398,15 +1402,20 @@
       for (let i = 0; i < length; i++) {
         const white = Math.random() * 2 - 1;
         if (mode === "brown") {
-          lastOut = (lastOut + 0.02 * white) / 1.02;
-          data[i] = lastOut * 3.2;
+          // Warm audible Brownian noise boosted for phone/laptop speakers
+          lastOut = (lastOut + 0.032 * white) / 1.032;
+          data[i] = Math.max(-0.9, Math.min(0.9, lastOut * 5.4));
         } else if (mode === "rain") {
-          lastOut = (lastOut + 0.05 * white) / 1.05;
-          data[i] = lastOut * 2.1 + (Math.random() > 0.996 ? white * 0.35 : 0);
+          // Smooth rainfall body + crisp raindrop patters
+          lastOut = (lastOut + 0.085 * white) / 1.085;
+          const drop = Math.random() > 0.992 ? white * 0.42 : 0;
+          data[i] = Math.max(-0.9, Math.min(0.9, lastOut * 2.9 + drop));
         } else if (mode === "vinyl") {
-          lastOut = (lastOut + 0.015 * white) / 1.015;
-          const pop = Math.random() > 0.9988 ? (Math.random() * 0.65 - 0.32) : 0;
-          data[i] = lastOut * 1.4 + pop;
+          // Analog tape warmth + authentic vinyl crackles & soft hum
+          lastOut = (lastOut + 0.025 * white) / 1.025;
+          const crackle = Math.random() > 0.9965 ? (Math.random() * 0.85 - 0.42) : 0;
+          const hum = Math.sin((2 * Math.PI * 55 * i) / sampleRate) * 0.04;
+          data[i] = Math.max(-0.9, Math.min(0.9, lastOut * 2.3 + crackle + hum));
         }
       }
 
@@ -1415,14 +1424,21 @@
       src.loop = true;
 
       const filter = ctx.createBiquadFilter();
-      filter.type = mode === "rain" ? "bandpass" : "lowpass";
-      filter.frequency.value = mode === "rain" ? 880 : (mode === "vinyl" ? 420 : 240);
-      if (mode === "rain") filter.Q.value = 0.6;
+      if (mode === "rain") {
+        filter.type = "lowpass";
+        filter.frequency.value = 1850;
+      } else if (mode === "vinyl") {
+        filter.type = "lowpass";
+        filter.frequency.value = 1350;
+      } else {
+        filter.type = "lowpass";
+        filter.frequency.value = 480;
+      }
       state.ambienceFilter = filter;
 
       src.connect(filter);
       filter.connect(destNode);
-      src.start();
+      src.start(0);
       state.ambienceNodes.push(src, filter, masterGain);
       if (panner) state.ambienceNodes.push(panner);
 
@@ -1434,13 +1450,13 @@
         const binGain = ctx.createGain();
         oscL.frequency.value = 174;
         oscR.frequency.value = 180;
-        binGain.gain.value = 0.045;
+        binGain.gain.value = 0.055;
         oscL.connect(merger, 0, 0);
         oscR.connect(merger, 0, 1);
         merger.connect(binGain);
         binGain.connect(masterGain);
-        oscL.start();
-        oscR.start();
+        oscL.start(0);
+        oscR.start(0);
         state.ambienceNodes.push(oscL, oscR, merger, binGain);
       }
 
@@ -1456,6 +1472,8 @@
       btn.classList.toggle("active", btn.dataset.ambience === mode);
     });
     dom.ambienceToggleBtn?.classList.toggle("active", mode !== "off");
+    const labels = { off: "Soundscape Off", rain: "Library Rain On", vinyl: "Warm Vinyl On", brown: "Deep Brown On" };
+    showToast(labels[mode] || "Soundscape updated");
     startAmbienceAudio(mode);
   }
 
@@ -2670,6 +2688,13 @@
     setSensoryState(next);
     showToast(next === "focus" ? "Focus mode enabled" : "Focus mode off");
   });
+
+  const openRecallModal = () => {
+    const dlg = document.getElementById("recall-dialog");
+    if (dlg && typeof dlg.showModal === "function") dlg.showModal();
+  };
+  document.getElementById("open-recall-btn")?.addEventListener("click", openRecallModal);
+  document.getElementById("inline-recall-btn")?.addEventListener("click", openRecallModal);
 
   /* ==========================================================================
      ULTRA-MINIMALIST READER WIRING

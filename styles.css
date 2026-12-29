@@ -1105,9 +1105,10 @@ body.state-focus .wave-stage { opacity: 0.32; }
 /* Spatial Binaural Ambience Mixer Popover */
 .ambience-popover {
   position: fixed;
+  top: 66px;
   right: max(1rem, calc((100vw - 1120px) / 2 + 1.25rem));
-  bottom: calc(5.4rem + env(safe-area-inset-bottom));
-  z-index: 60;
+  bottom: auto;
+  z-index: 95;
   width: min(320px, calc(100vw - 2rem));
   padding: 1rem;
   border-radius: var(--radius-md);
