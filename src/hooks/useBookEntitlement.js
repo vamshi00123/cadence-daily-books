@@ -30,6 +30,18 @@ function getOrCreateSessionId() {
   }
 }
 
+function getIstWeekWindow() {
+  const istNow = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const day = istNow.getUTCDay();
+  const offsetToMon = day === 0 ? -6 : 1 - day;
+  const monday = new Date(istNow);
+  monday.setUTCDate(istNow.getUTCDate() + offsetToMon);
+  const friday = new Date(monday);
+  friday.setUTCDate(monday.getUTCDate() + 4);
+  const fmt = (d) => d.toISOString().slice(0, 10);
+  return { isWeekday: day >= 1 && day <= 5, mondayStr: fmt(monday), fridayStr: fmt(friday) };
+}
+
 export function isProEntitlement(entitlement) {
   if (!entitlement) return false;
   if (entitlement.tier === "founding_lifetime" && entitlement.status === "active") return true;
@@ -38,6 +50,14 @@ export function isProEntitlement(entitlement) {
     return Date.parse(entitlement.expiresAt) > Date.now();
   }
   return Boolean(entitlement.isPro || entitlement.unlimitedAccess);
+}
+
+export function isWeeklyBlocked(entitlement, book) {
+  if (!entitlement || entitlement.tier !== "weekly" || entitlement.status !== "active") return false;
+  const win = getIstWeekWindow();
+  if (!win.isWeekday) return true;
+  const bDate = typeof book?.date === "string" ? book.date.slice(0, 10) : "";
+  return Boolean(bDate && (bDate < win.mondayStr || bDate > win.fridayStr));
 }
 
 /**

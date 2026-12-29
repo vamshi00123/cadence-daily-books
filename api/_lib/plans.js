@@ -13,9 +13,9 @@ const PLANS = Object.freeze({
   weekly: {
     id: "weekly",
     tier: "weekly",
-    name: "Weekly Micro-Pass",
-    amountInr: 49,
-    amountPaise: 4900,
+    name: "Weekly Weekday Pass (Mon–Fri · Current Week Only)",
+    amountInr: 100,
+    amountPaise: 10000,
     billingMode: "subscription",
     durationDays: 7,
     planEnvKey: "RAZORPAY_PLAN_WEEKLY_ID",
@@ -33,7 +33,7 @@ const PLANS = Object.freeze({
   lifetime: {
     id: "lifetime",
     tier: "founding_lifetime",
-    name: "Founding Listener Lifetime Deal",
+    name: "Founding Listener Lifetime",
     amountInr: 2999,
     amountPaise: 299900,
     billingMode: "order",

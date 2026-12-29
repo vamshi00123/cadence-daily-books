@@ -18,11 +18,27 @@ async function resolveUid(req, bodyUid) {
 function isProUser(data) {
   if (!data) return false;
   if (data.tier === "founding_lifetime" && data.status === "active") return true;
-  if ((data.tier === "weekly" || data.tier === "annual") && data.status === "active") {
+  if (data.tier === "annual" && data.status === "active") {
+    if (!data.expiresAt) return true;
+    return Date.parse(data.expiresAt) > Date.now();
+  }
+  if (data.tier === "weekly" && data.status === "active") {
     if (!data.expiresAt) return true;
     return Date.parse(data.expiresAt) > Date.now();
   }
   return Boolean(data.isPro && data.status === "active");
+}
+
+function getIstWeekWindow() {
+  const istNow = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const day = istNow.getUTCDay(); // 0=Sun, 1=Mon .. 5=Fri, 6=Sat
+  const offsetToMon = day === 0 ? -6 : 1 - day;
+  const monday = new Date(istNow);
+  monday.setUTCDate(istNow.getUTCDate() + offsetToMon);
+  const friday = new Date(monday);
+  friday.setUTCDate(monday.getUTCDate() + 4);
+  const fmt = (d) => d.toISOString().slice(0, 10);
+  return { isWeekday: day >= 1 && day <= 5, mondayStr: fmt(monday), fridayStr: fmt(friday) };
 }
 
 module.exports = async function handler(req, res) {
@@ -105,6 +121,34 @@ module.exports = async function handler(req, res) {
       const pro = isProUser(existing);
       const currentIds = Array.isArray(existing.allowedBookIds) ? existing.allowedBookIds : [];
       const alreadyUnlocked = currentIds.includes(bookId);
+
+      // Strict Weekly Pass enforcement: Mon-Fri IST & current week's books only
+      if (existing.tier === "weekly" && existing.status === "active" && pro) {
+        const win = getIstWeekWindow();
+        if (!win.isWeekday) {
+          return {
+            allowed: false,
+            limitReached: true,
+            reason: "WEEKLY_WEEKEND_LOCKED",
+            isPro: true,
+            tier: "weekly",
+            allowedBookIds: currentIds,
+            booksListenedCount: currentIds.length,
+          };
+        }
+        const bDate = typeof body.bookDate === "string" ? body.bookDate.slice(0, 10) : "";
+        if (bDate && (bDate < win.mondayStr || bDate > win.fridayStr)) {
+          return {
+            allowed: false,
+            limitReached: true,
+            reason: "WEEKLY_ARCHIVE_LOCKED",
+            isPro: true,
+            tier: "weekly",
+            allowedBookIds: currentIds,
+            booksListenedCount: currentIds.length,
+          };
+        }
+      }
 
       if (!pro && !alreadyUnlocked && currentIds.length >= FREE_BOOK_LIMIT) {
         return {

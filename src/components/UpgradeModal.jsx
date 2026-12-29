@@ -188,11 +188,11 @@ export function UpgradeModal({
                     fontFamily: "var(--font-mono)",
                   }}
                 >
-                  Best Value · Save 41%
+                  Best Value · Save 71%
                 </span>
               </div>
               <p className="mt-0.5 text-xs" style={{ color: "var(--text-muted, #b0a38b)" }}>
-                ₹125/mo billed yearly · Full Pro access
+                ₹125/mo · All 7 days (Mon–Sun) + full past archive
               </p>
             </div>
             <span className="text-lg font-bold" style={{ fontFamily: "var(--font-mono)", color: "var(--accent, #e0b038)" }}>
@@ -212,11 +212,11 @@ export function UpgradeModal({
               }}
             >
               <span className="text-xs uppercase tracking-wider" style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                7-Day Trial Pass
+                Mon–Fri · This Week Only
               </span>
               <div className="mt-1 flex items-baseline justify-between">
-                <span className="font-semibold text-sm">Weekly Micro-Pass</span>
-                <span className="font-bold text-sm" style={{ fontFamily: "var(--font-mono)" }}>₹49/wk</span>
+                <span className="font-semibold text-sm">Weekly Pass</span>
+                <span className="font-bold text-sm" style={{ fontFamily: "var(--font-mono)" }}>₹100/wk</span>
               </div>
             </button>
 

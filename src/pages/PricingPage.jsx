@@ -6,13 +6,11 @@ const DEFAULT_APP_URL =
   "https://vk-summery.vercel.app";
 
 const COMPARISON_ROWS = [
-  { label: "Daily Book Audio Summaries", free: "1 Book Only", weekly: "Unlimited", annual: "Unlimited", lifetime: "Unlimited Forever" },
-  { label: "Lock-Screen Studio MP3 & TTS", free: "1 Book Only", weekly: "Full Access", annual: "Full Access", lifetime: "Full Access" },
-  { label: "Studio Soundscapes (Rain / Vinyl / Brown)", free: "—", weekly: "Included", annual: "Included", lifetime: "Included" },
-  { label: "1-Minute Recall Decks", free: "—", weekly: "Included", annual: "Included", lifetime: "Included" },
-  { label: "Spark Quote Cards (PNG Export)", free: "—", weekly: "Unlimited", annual: "Unlimited", lifetime: "Unlimited" },
-  { label: "3D Mind Palace Constellation Archive", free: "Locked after 1st book", weekly: "Full Archive", annual: "Full Archive", lifetime: "Full Archive" },
-  { label: "Founding Listener Profile Badge", free: "—", weekly: "—", annual: "—", lifetime: "Permanent Badge" },
+  { label: "Listening Days", free: "1 Book Only", weekly: "Mon–Fri only (no Sat/Sun)", annual: "All 7 Days (Mon–Sun)", lifetime: "All 7 Days Forever" },
+  { label: "Past Weeks & Monthly Archive", free: "Locked after 1st book", weekly: "Disappears weekly", annual: "Full Past & Future Archive", lifetime: "Full Archive Forever" },
+  { label: "1-Minute Recall Decks", free: "—", weekly: "Current week only", annual: "Unlimited", lifetime: "Unlimited Forever" },
+  { label: "Spark Quote Cards (PNG Export)", free: "—", weekly: "Current week only", annual: "Unlimited", lifetime: "Unlimited Forever" },
+  { label: "3D Mind Palace & Future Upgrades", free: "—", weekly: "No past-month links", annual: "Full Access", lifetime: "Full Access + All New Categories" },
 ];
 
 const FAQS = [
@@ -21,8 +19,8 @@ const FAQS = [
     a: "Razorpay Checkout supports UPI (GPay, PhonePe, Paytm, BHIM), UPI AutoPay mandates for Weekly and Annual plans, Visa/Mastercard/RuPay debit & credit cards, and NetBanking.",
   },
   {
-    q: "Can I cancel anytime without hidden lock-ins?",
-    a: "Yes. Weekly Micro-Pass (₹49/week) and Annual Pro (₹1,499/year) can be cancelled in one click before your next renewal date—you retain full Pro access through the end of your paid cycle.",
+    q: "Can I cancel anytime? What happens to Weekly books?",
+    a: "Yes. Weekly Pass (₹100/week) and Annual Pro (₹1,499/year) can be cancelled anytime before your next renewal date. Note that on the Weekly Pass, books are accessible Monday–Friday only for that active week and automatically disappear the following week (no Saturday/Sunday or past-month replay).",
   },
   {
     q: "How fast does my Pro access unlock after paying?",
@@ -286,29 +284,32 @@ export function PricingPage({
             </a>
           </article>
 
-          {/* 2. Weekly Micro-Pass */}
+          {/* 2. Weekly Pass */}
           <article
             className="flex flex-col justify-between rounded-[22px] p-6"
             style={{ backgroundColor: "var(--surface)", border: "1px solid var(--border)" }}
           >
             <div>
               <span className="text-xs uppercase tracking-[0.12em]" style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
-                Low-Friction 7-Day Test
+                Mon–Fri · Current Week Only
               </span>
-              <h2 className="mt-1 text-2xl font-semibold" style={{ fontFamily: "var(--font-serif)" }}>Weekly Micro-Pass</h2>
+              <h2 className="mt-1 text-2xl font-semibold" style={{ fontFamily: "var(--font-serif)" }}>Weekly Pass</h2>
               <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="text-3xl font-bold" style={{ fontFamily: "var(--font-mono)" }}>₹49</span>
+                <span className="text-3xl font-bold" style={{ fontFamily: "var(--font-mono)" }}>₹100</span>
                 <span className="text-xs" style={{ color: "var(--text-muted)" }}>/ week</span>
               </div>
               <p className="mt-3 text-sm" style={{ color: "var(--text-muted)" }}>
-                Try the full sanctuary for a week—less than a single cup of coffee. Cancel in one tap anytime.
+                Listen Monday–Friday to this week's daily books. Past weeks and weekend access are not included—this week's books disappear automatically when the next week starts.
               </p>
               <ul className="mt-5 space-y-2.5 text-sm">
-                <li>• Unlimited Daily &amp; Archive Books</li>
-                <li>• Studio Soundscapes &amp; Binaural Bed</li>
-                <li>• 1-Minute Recall Decks &amp; Spark PNGs</li>
-                <li>• Full 3D Constellation Archive</li>
+                <li>• Active Mon–Fri only (locked Sat &amp; Sun)</li>
+                <li>• Current week's daily books only</li>
+                <li style={{ color: "var(--text-muted)" }}>✕ Past-month &amp; past-week books expire</li>
+                <li>• Live reading, Recall Deck &amp; Spark quotes</li>
               </ul>
+              <p className="mt-3 text-[11px]" style={{ fontFamily: "var(--font-mono)", color: "var(--text-muted)" }}>
+                Terms: Books expire automatically every week. No weekend (Sat/Sun) or past-month replay.
+              </p>
             </div>
             <button
               type="button"
@@ -317,7 +318,7 @@ export function PricingPage({
               className="mt-6 w-full rounded-full py-2.5 text-sm font-semibold transition-transform hover:-translate-y-0.5 disabled:opacity-60"
               style={{ backgroundColor: "var(--surface-elevated)", border: "1px solid var(--border-strong)" }}
             >
-              {loadingTier === "weekly" ? "Opening Checkout..." : "Start 7-Day Pass · ₹49"}
+              {loadingTier === "weekly" ? "Opening Checkout..." : "Start Weekly Pass · ₹100"}
             </button>
           </article>
 
@@ -338,7 +339,7 @@ export function PricingPage({
             </span>
             <div>
               <span className="text-xs uppercase tracking-[0.12em]" style={{ fontFamily: "var(--font-mono)", color: "var(--accent)" }}>
-                ₹125/mo — Save 41%
+                ₹125/mo — Save 71% vs Weekly
               </span>
               <h2 className="mt-1 text-2xl font-semibold" style={{ fontFamily: "var(--font-serif)" }}>Annual Pro</h2>
               <div className="mt-4 flex items-baseline gap-1.5">
@@ -346,13 +347,13 @@ export function PricingPage({
                 <span className="text-xs" style={{ color: "var(--text-muted)" }}>/ year</span>
               </div>
               <p className="mt-3 text-sm" style={{ color: "var(--text-muted)" }}>
-                Build an unstoppable 365-day learning habit across Strategy, Psychology, Money, and Startups.
+                All 7 days (Mon–Sun) + full past archive across Strategy, Money, Psychology &amp; Startups.
               </p>
               <ul className="mt-5 space-y-2.5 text-sm">
-                <li>• Everything in Pro Unlimited</li>
-                <li>• 365+ Daily Morning Editions</li>
-                <li>• Studio Soundscapes &amp; Recall Decks</li>
-                <li>• Spark Cards &amp; 3D Constellation</li>
+                <li>• Listen 7 days a week (includes Sat &amp; Sun)</li>
+                <li>• Every past &amp; upcoming daily edition</li>
+                <li>• 1-Minute Recall Decks &amp; Spark PNGs</li>
+                <li>• 3D Mind Palace &amp; future upgrades</li>
               </ul>
             </div>
             <button

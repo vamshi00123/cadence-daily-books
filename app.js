@@ -2406,14 +2406,43 @@
     return { ...fallback, ...stored };
   }
 
+  function getIstWeekWindow() {
+    const istNow = new Date(Date.now() + 5.5 * 3600 * 1000);
+    const day = istNow.getUTCDay();
+    const offsetToMon = day === 0 ? -6 : 1 - day;
+    const monday = new Date(istNow);
+    monday.setUTCDate(istNow.getUTCDate() + offsetToMon);
+    const friday = new Date(monday);
+    friday.setUTCDate(monday.getUTCDate() + 4);
+    const fmt = (d) => d.toISOString().slice(0, 10);
+    return { isWeekday: day >= 1 && day <= 5, mondayStr: fmt(monday), fridayStr: fmt(friday) };
+  }
+
   function hasProEntitlement(ent) {
     if (!ent) return false;
     if (ent.tier === "founding_lifetime" && ent.status === "active") return true;
-    if ((ent.tier === "weekly" || ent.tier === "annual") && ent.status === "active") {
+    if (ent.tier === "annual" && ent.status === "active") {
+      if (!ent.expiresAt) return true;
+      return Date.parse(ent.expiresAt) > Date.now();
+    }
+    if (ent.tier === "weekly" && ent.status === "active") {
       if (!ent.expiresAt) return true;
       return Date.parse(ent.expiresAt) > Date.now();
     }
     return Boolean(ent.unlimitedAccess);
+  }
+
+  function isWeeklyRestrictedBook(ent, book) {
+    if (!ent || ent.tier !== "weekly" || ent.status !== "active") return null;
+    const win = getIstWeekWindow();
+    if (!win.isWeekday) {
+      return "Weekly Pass is active Mon–Fri only. Upgrade to Annual Pro or Lifetime for Saturday/Sunday access.";
+    }
+    const bDate = typeof book?.date === "string" ? book.date.slice(0, 10) : "";
+    if (bDate && (bDate < win.mondayStr || bDate > win.fridayStr)) {
+      return "Weekly Pass includes this week's books only. Past weeks expire automatically—upgrade for the full archive.";
+    }
+    return null;
   }
 
   function syncEntitlementBadgeUI() {
@@ -2544,7 +2573,7 @@
     fetch("/api/entitlement", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, bookId }),
+      body: JSON.stringify({ userId, bookId, bookDate: state.currentBook?.date || "" }),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -2570,6 +2599,15 @@
     const bookId = typeof book === "string" ? book : book?.id;
     if (!bookId) return true;
     const ent = readEntitlementState();
+
+    // Enforce Mon-Fri + current-week-only rule on Weekly Pass
+    const weeklyBlockMsg = isWeeklyRestrictedBook(ent, typeof book === "object" ? book : null);
+    if (weeklyBlockMsg) {
+      showToast(weeklyBlockMsg);
+      openUpgradeModal(typeof book === "object" ? book : { id: bookId });
+      return false;
+    }
+
     if (hasProEntitlement(ent)) return true;
 
     const list = Array.isArray(ent.unlockedBookIds) ? ent.unlockedBookIds : [];
