@@ -2655,9 +2655,13 @@
     .then((r) => (r.ok ? r.json() : null))
     .then((cfg) => {
       if (!cfg?.foundingListener) return;
-      const left = Math.max(0, Number(cfg.foundingListener.remainingSpots ?? 100));
+      const fl = cfg.foundingListener;
+      const left = Math.max(0, Number(fl.remainingSpots ?? 100));
+      const priceInr = Number(fl.currentAmountInr || 1999);
       const badge = document.getElementById("upgrade-spots-badge");
-      if (badge) badge.textContent = left > 0 ? `${left}/100 Spots Left` : "Sold Out";
+      if (badge) badge.textContent = left > 0 ? `${fl.tierLabel || "Spots 1–25"} · ${left}/100 Left` : "Sold Out";
+      const priceEl = document.getElementById("upgrade-lifetime-price");
+      if (priceEl) priceEl.textContent = left > 0 ? `₹${priceInr.toLocaleString("en-IN")}` : "Sold Out";
       const link = document.getElementById("upgrade-lifetime-link");
       if (link && left <= 0) {
         link.style.opacity = "0.5";

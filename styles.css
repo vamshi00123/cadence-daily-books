@@ -2236,3 +2236,33 @@ body.state-focus .editorial-footer:hover {
   border: 1px solid var(--border);
 }
 .admin-book-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* Stepped Founding Pricing Ladder */
+.step-ladder {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.step-pill {
+  text-align: center;
+  padding: 4px 4px;
+  border-radius: 7px;
+  font-size: 0.64rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.step-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.step-pill.is-done {
+  opacity: 0.45;
+  text-decoration: line-through;
+}

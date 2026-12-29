@@ -126,23 +126,28 @@
         </button>
       </article>
 
-      <!-- 4. Founding Listener Lifetime Deal (100-Spot Scarcity) -->
+      <!-- 4. Founding Listener Lifetime Deal (Stepped 100-Spot Scarcity) -->
       <article class="tier-card tier-card-founding">
         <div>
-          <span class="eyebrow mono" style="color: var(--accent);">CAPPED AT 100 SPOTS</span>
+          <span class="eyebrow mono" id="founding-tier-eyebrow" style="color: var(--accent);">SPOTS 1–25 · EARLY BIRD</span>
           <h2 class="tier-name">Founding Listener</h2>
           <div class="tier-price-row">
-            <span class="tier-price mono">₹2,999</span>
+            <span class="tier-price mono" id="founding-current-price">₹1,999</span>
             <span class="tier-cadence">one-time</span>
           </div>
 
           <div class="scarcity-box">
             <div class="scarcity-meta mono">
               <span id="spots-left-label">100 of 100 spots left</span>
-              <span id="spots-pct-label" style="color: var(--accent);">0% claimed</span>
+              <span id="spots-pct-label" style="color: var(--accent);">Next: ₹2,499</span>
             </div>
             <div class="scarcity-track" aria-hidden="true">
               <div class="scarcity-fill" id="spots-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="step-ladder mono" id="founding-step-ladder">
+              <span class="step-pill is-active" data-step="tier1">1–25: ₹1,999</span>
+              <span class="step-pill" data-step="tier2">26–60: ₹2,499</span>
+              <span class="step-pill" data-step="tier3">61–100: ₹2,999</span>
             </div>
           </div>
 
@@ -154,7 +159,7 @@
           </ul>
         </div>
         <button type="button" class="ghost-btn tier-cta tier-cta-accent" id="lifetime-checkout-btn" data-checkout-tier="lifetime">
-          Claim Founding Spot · ₹2,999
+          Claim Spot #1 · ₹1,999
         </button>
       </article>
     </section>
@@ -178,7 +183,7 @@
               <th>Free (₹0)</th>
               <th>Weekly (₹100)</th>
               <th style="color: var(--accent);">Annual Pro (₹1,499)</th>
-              <th>Lifetime (₹2,999)</th>
+              <th>Lifetime (₹1,999–₹2,999)</th>
             </tr>
           </thead>
           <tbody>

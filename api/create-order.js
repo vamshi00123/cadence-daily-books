@@ -1,7 +1,7 @@
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
 const { admin, tryGetDb, getAuth } = require("./_lib/firebaseAdmin");
-const { FOUNDING_MAX_SPOTS, PLANS, getAppUrl, getRazorpayPlanId } = require("./_lib/plans");
+const { FOUNDING_MAX_SPOTS, PLANS, getFoundingTierInfo, getAppUrl, getRazorpayPlanId } = require("./_lib/plans");
 
 function getRazorpayClient() {
   const key_id = process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
@@ -48,8 +48,8 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ ok: false, error: "Invalid tierId. Choose weekly, annual, or lifetime." });
     }
 
-    // Strict server-side price validation: reject any client-tampered amount if sent
-    if (body.amountPaise !== undefined && Number(body.amountPaise) !== plan.amountPaise) {
+    // Strict server-side price validation: reject tampered amounts for fixed plans
+    if (tierId !== "lifetime" && body.amountPaise !== undefined && Number(body.amountPaise) !== plan.amountPaise) {
       return res.status(400).json({ ok: false, error: "Price mismatch detected. Refresh and try again." });
     }
 
@@ -58,8 +58,9 @@ module.exports = async function handler(req, res) {
     const appUrl = getAppUrl();
     const { client: razorpay, keyId } = getRazorpayClient();
 
-    // Pre-check Founding Listener cap before creating a Razorpay order (when Firestore is configured)
+    // Stepped Founding Listener cap & bracket pricing (1-25: ₹1,999, 26-60: ₹2,499, 61-100: ₹2,999)
     if (tierId === "lifetime") {
+      let remaining = FOUNDING_MAX_SPOTS;
       if (db) {
         const counterRef = db.collection("counters").doc("foundingListener");
         const counterSnap = await counterRef.get();
@@ -71,27 +72,31 @@ module.exports = async function handler(req, res) {
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
         } else {
-          const remaining = Number(counterSnap.data().remainingSpots ?? 0);
-          if (remaining <= 0) {
-            return res.status(409).json({
-              ok: false,
-              code: "SOLD_OUT",
-              error: "All 100 Founding Listener Lifetime spots have been claimed.",
-              remainingSpots: 0,
-            });
-          }
+          remaining = Number(counterSnap.data().remainingSpots ?? 0);
         }
+      }
+
+      const foundingInfo = getFoundingTierInfo(remaining);
+      if (foundingInfo.soldOut) {
+        return res.status(409).json({
+          ok: false,
+          code: "SOLD_OUT",
+          error: "All 100 Founding Listener Lifetime spots have been claimed.",
+          remainingSpots: 0,
+        });
       }
 
       const receipt = `vk_life_${crypto.randomBytes(6).toString("hex")}`;
       const order = await razorpay.orders.create({
-        amount: plan.amountPaise,
+        amount: foundingInfo.currentAmountPaise,
         currency: "INR",
         receipt,
         notes: {
           uid,
           tierId: "lifetime",
           targetTier: plan.tier,
+          foundingTierLabel: foundingInfo.tierLabel,
+          expectedAmountPaise: String(foundingInfo.currentAmountPaise),
           appUrl,
         },
       });
@@ -103,7 +108,8 @@ module.exports = async function handler(req, res) {
           tierId: "lifetime",
           targetTier: plan.tier,
           billingMode: "order",
-          expectedAmountPaise: plan.amountPaise,
+          foundingTierLabel: foundingInfo.tierLabel,
+          expectedAmountPaise: foundingInfo.currentAmountPaise,
           currency: "INR",
           status: "created",
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -115,10 +121,12 @@ module.exports = async function handler(req, res) {
         mode: "order",
         keyId,
         orderId: order.id,
-        amountPaise: plan.amountPaise,
+        amountPaise: foundingInfo.currentAmountPaise,
+        amountInr: foundingInfo.currentAmountInr,
         currency: "INR",
-        planName: plan.name,
+        planName: `${plan.name} (${foundingInfo.tierLabel})`,
         tierId,
+        foundingInfo,
         appUrl,
       });
     }

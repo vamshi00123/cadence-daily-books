@@ -1,5 +1,5 @@
 const { getDb } = require("./_lib/firebaseAdmin");
-const { FOUNDING_MAX_SPOTS, getAppUrl } = require("./_lib/plans");
+const { FOUNDING_MAX_SPOTS, getFoundingTierInfo, getAppUrl } = require("./_lib/plans");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "public, max-age=15, stale-while-revalidate=30");
@@ -50,11 +50,6 @@ module.exports = async function handler(req, res) {
     firestoreConfigured,
     firebaseWebConfig,
     adminConfigured: Boolean(process.env.ADMIN_EMAIL),
-    foundingListener: {
-      totalSpots: FOUNDING_MAX_SPOTS,
-      remainingSpots,
-      claimedSpots,
-      soldOut: remainingSpots <= 0,
-    },
+    foundingListener: getFoundingTierInfo(remainingSpots),
   });
 };

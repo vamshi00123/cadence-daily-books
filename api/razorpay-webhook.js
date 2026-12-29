@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const { admin, getDb } = require("./_lib/firebaseAdmin");
-const { FOUNDING_MAX_SPOTS, PLANS } = require("./_lib/plans");
+const { FOUNDING_MAX_SPOTS, PLANS, getFoundingTierInfo } = require("./_lib/plans");
 
 async function readRawBody(req) {
   if (typeof req.rawBody === "string" || Buffer.isBuffer(req.rawBody)) {
@@ -106,17 +106,17 @@ const handler = async function (req, res) {
 
       // Case 1: Founding Listener Lifetime one-time payment captured
       if (tierId === "lifetime" && (eventType === "payment.captured" || eventType === "order.paid")) {
-        const paidPaise = Number(paymentEntity?.amount || orderEntity?.amount_paid || 0);
-        if (paidPaise < PLANS.lifetime.amountPaise) {
-          throw new Error(`Underpaid lifetime order: expected ${PLANS.lifetime.amountPaise}, got ${paidPaise}`);
-        }
-
         const currentData = counterSnap && counterSnap.exists
           ? counterSnap.data()
           : { totalSpots: FOUNDING_MAX_SPOTS, remainingSpots: FOUNDING_MAX_SPOTS, claimedSpots: 0 };
 
         const remaining = Number(currentData.remainingSpots ?? 0);
         const claimed = Number(currentData.claimedSpots ?? 0);
+        const expectedStep = getFoundingTierInfo(remaining);
+        const paidPaise = Number(paymentEntity?.amount || orderEntity?.amount_paid || 0);
+        if (paidPaise < expectedStep.currentAmountPaise) {
+          throw new Error(`Underpaid lifetime order: expected ${expectedStep.currentAmountPaise}, got ${paidPaise}`);
+        }
 
         if (remaining <= 0) {
           tx.set(eventRef, {

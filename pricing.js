@@ -60,20 +60,38 @@
   }
 
   function renderScarcity() {
-    const info = runtimeConfig.foundingListener || { totalSpots: 100, remainingSpots: 100 };
+    const info = runtimeConfig.foundingListener || { totalSpots: 100, remainingSpots: 100, currentAmountInr: 1999, nextSpotNumber: 1, tierId: "tier1", tierLabel: "Spots 1–25", nextTierAmountInr: 2499 };
     const total = Math.max(1, Number(info.totalSpots || 100));
     const remaining = Math.max(0, Number(info.remainingSpots ?? 100));
     const claimed = Math.max(0, total - remaining);
     const pct = Math.min(100, Math.round((claimed / total) * 100));
+    const priceInr = Number(info.currentAmountInr || (claimed < 25 ? 1999 : (claimed < 60 ? 2499 : 2999)));
+    const nextSpot = Number(info.nextSpotNumber || claimed + 1);
+    const activeTierId = info.tierId || (claimed < 25 ? "tier1" : (claimed < 60 ? "tier2" : "tier3"));
+    const nextTierPrice = info.nextTierAmountInr !== undefined ? info.nextTierAmountInr : (claimed < 25 ? 2499 : (claimed < 60 ? 2999 : null));
 
+    const eyebrowEl = document.getElementById("founding-tier-eyebrow");
+    const priceEl = document.getElementById("founding-current-price");
     const leftEl = document.getElementById("spots-left-label");
     const pctEl = document.getElementById("spots-pct-label");
     const fillEl = document.getElementById("spots-progress-fill");
     const btnEl = document.getElementById("lifetime-checkout-btn");
 
+    if (eyebrowEl) {
+      eyebrowEl.textContent = remaining <= 0 ? "SOLD OUT · 100 / 100" : `${(info.tierLabel || "SPOTS 1–25").toUpperCase()} ACTIVE`;
+    }
+    if (priceEl) priceEl.textContent = `₹${priceInr.toLocaleString("en-IN")}`;
     if (leftEl) leftEl.textContent = `${remaining} of ${total} spots left`;
-    if (pctEl) pctEl.textContent = `${pct}% claimed`;
+    if (pctEl) {
+      pctEl.textContent = remaining <= 0 ? "100% claimed" : (nextTierPrice ? `Next: ₹${nextTierPrice.toLocaleString("en-IN")}` : "Final tier");
+    }
     if (fillEl) fillEl.style.width = `${pct}%`;
+
+    document.querySelectorAll("#founding-step-ladder .step-pill").forEach((el) => {
+      const step = el.dataset.step;
+      el.classList.toggle("is-active", remaining > 0 && step === activeTierId);
+      el.classList.toggle("is-done", (step === "tier1" && claimed >= 25) || (step === "tier2" && claimed >= 60) || remaining <= 0);
+    });
 
     if (btnEl) {
       if (remaining <= 0) {
@@ -81,6 +99,7 @@
         btnEl.textContent = "Sold Out (100 / 100 Claimed)";
       } else {
         btnEl.disabled = false;
+        btnEl.textContent = `Claim Spot #${nextSpot} · ₹${priceInr.toLocaleString("en-IN")}`;
       }
     }
   }

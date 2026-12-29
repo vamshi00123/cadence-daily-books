@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const { admin, tryGetDb, getAuth } = require("./_lib/firebaseAdmin");
-const { FOUNDING_MAX_SPOTS, PLANS } = require("./_lib/plans");
+const { FOUNDING_MAX_SPOTS, PLANS, getFoundingTierInfo } = require("./_lib/plans");
 
 function verifyCheckoutSignature(payload, keySecret) {
   const { razorpay_payment_id, razorpay_order_id, razorpay_subscription_id, razorpay_signature } = payload;
@@ -99,6 +99,8 @@ module.exports = async function handler(req, res) {
 
       let remainingSpots = FOUNDING_MAX_SPOTS;
       let spotNumber = null;
+      let paidAmountPaise = plan.amountPaise;
+      let paidAmountInr = plan.amountInr;
 
       if (tierId === "lifetime") {
         const counterSnap = await tx.get(counterRef);
@@ -109,6 +111,12 @@ module.exports = async function handler(req, res) {
         if (Number(cur.remainingSpots ?? 0) <= 0) {
           throw new Error("All 100 Founding Listener spots are already claimed.");
         }
+
+        const stepInfo = getFoundingTierInfo(Number(cur.remainingSpots));
+        paidAmountPaise = orderSnap && orderSnap.exists && orderSnap.data().expectedAmountPaise
+          ? Number(orderSnap.data().expectedAmountPaise)
+          : stepInfo.currentAmountPaise;
+        paidAmountInr = Math.round(paidAmountPaise / 100);
 
         remainingSpots = Number(cur.remainingSpots) - 1;
         spotNumber = Number(cur.claimedSpots || 0) + 1;
@@ -124,11 +132,6 @@ module.exports = async function handler(req, res) {
           { merge: true }
         );
       }
-
-      const plan = PLANS[tierId];
-      const expiresAt = plan.durationDays
-        ? new Date(Date.now() + plan.durationDays * 86400 * 1000).toISOString()
-        : null;
 
       const entitlementUpdate = {
         uid,
@@ -153,8 +156,8 @@ module.exports = async function handler(req, res) {
           paymentId,
           userId: uid,
           email: userEmail || null,
-          amountPaise: plan.amountPaise,
-          amountInr: plan.amountInr,
+          amountPaise: paidAmountPaise,
+          amountInr: paidAmountInr,
           currency: "INR",
           plan: plan.name,
           tier: plan.tier,
@@ -174,7 +177,12 @@ module.exports = async function handler(req, res) {
         processedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
-      return { alreadyProcessed: false, entitlement: entitlementUpdate, remainingSpots };
+      return {
+        alreadyProcessed: false,
+        entitlement: entitlementUpdate,
+        remainingSpots,
+        foundingListener: getFoundingTierInfo(remainingSpots),
+      };
     });
 
     return res.status(200).json({ ok: true, ...result });

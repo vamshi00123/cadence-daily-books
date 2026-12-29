@@ -235,7 +235,9 @@ export function UpgradeModal({
               </span>
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="font-semibold text-sm">Founding Lifetime</span>
-                <span className="font-bold text-sm" style={{ fontFamily: "var(--font-mono)" }}>₹2,999</span>
+                <span className="font-bold text-sm" style={{ fontFamily: "var(--font-mono)" }}>
+                  ₹{(100 - foundingSpotsLeft < 25 ? 1999 : (100 - foundingSpotsLeft < 60 ? 2499 : 2999)).toLocaleString("en-IN")}
+                </span>
               </div>
             </button>
           </div>

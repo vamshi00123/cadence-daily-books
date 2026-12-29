@@ -1,5 +1,52 @@
 const FOUNDING_MAX_SPOTS = 100;
 
+const FOUNDING_TIERS = Object.freeze([
+  { id: "tier1", label: "Spots 1–25", startSpot: 1, endSpot: 25, amountInr: 1999, amountPaise: 199900 },
+  { id: "tier2", label: "Spots 26–60", startSpot: 26, endSpot: 60, amountInr: 2499, amountPaise: 249900 },
+  { id: "tier3", label: "Spots 61–100", startSpot: 61, endSpot: 100, amountInr: 2999, amountPaise: 299900 },
+]);
+
+function getFoundingTierInfo(remainingSpots = FOUNDING_MAX_SPOTS) {
+  const safeRemaining = Math.max(0, Math.min(FOUNDING_MAX_SPOTS, Number(remainingSpots ?? FOUNDING_MAX_SPOTS)));
+  const claimedSpots = FOUNDING_MAX_SPOTS - safeRemaining;
+  if (safeRemaining <= 0) {
+    return {
+      totalSpots: FOUNDING_MAX_SPOTS,
+      remainingSpots: 0,
+      claimedSpots: FOUNDING_MAX_SPOTS,
+      soldOut: true,
+      nextSpotNumber: null,
+      tierId: "sold_out",
+      tierLabel: "Sold Out",
+      currentAmountInr: 2999,
+      currentAmountPaise: 299900,
+      spotsLeftInBracket: 0,
+      nextTierAmountInr: null,
+      tiers: FOUNDING_TIERS,
+    };
+  }
+
+  const nextSpotNumber = claimedSpots + 1;
+  const bracketIdx = FOUNDING_TIERS.findIndex((t) => nextSpotNumber >= t.startSpot && nextSpotNumber <= t.endSpot);
+  const bracket = FOUNDING_TIERS[bracketIdx >= 0 ? bracketIdx : FOUNDING_TIERS.length - 1];
+  const nextBracket = FOUNDING_TIERS[bracketIdx + 1] || null;
+
+  return {
+    totalSpots: FOUNDING_MAX_SPOTS,
+    remainingSpots: safeRemaining,
+    claimedSpots,
+    soldOut: false,
+    nextSpotNumber,
+    tierId: bracket.id,
+    tierLabel: bracket.label,
+    currentAmountInr: bracket.amountInr,
+    currentAmountPaise: bracket.amountPaise,
+    spotsLeftInBracket: bracket.endSpot - claimedSpots,
+    nextTierAmountInr: nextBracket ? nextBracket.amountInr : null,
+    tiers: FOUNDING_TIERS,
+  };
+}
+
 const PLANS = Object.freeze({
   free: {
     id: "free",
@@ -34,8 +81,8 @@ const PLANS = Object.freeze({
     id: "lifetime",
     tier: "founding_lifetime",
     name: "Founding Listener Lifetime",
-    amountInr: 2999,
-    amountPaise: 299900,
+    amountInr: 1999,
+    amountPaise: 199900,
     billingMode: "order",
     maxSpots: FOUNDING_MAX_SPOTS,
   },
@@ -53,7 +100,9 @@ function getRazorpayPlanId(tierKey) {
 
 module.exports = {
   FOUNDING_MAX_SPOTS,
+  FOUNDING_TIERS,
   PLANS,
+  getFoundingTierInfo,
   getAppUrl,
   getRazorpayPlanId,
 };

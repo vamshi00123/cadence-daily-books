@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261229-3">
+  <link rel="stylesheet" href="styles.css?v=20261229-4">
 </head>
 <body class="state-aura">
   <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
@@ -574,10 +574,10 @@
           <span class="mono upgrade-option-price">₹100/wk</span>
         </button>
         <button type="button" data-upgrade-tier="lifetime" class="upgrade-option" id="upgrade-lifetime-link" style="text-align: left; cursor: pointer;">
-          <span class="eyebrow mono" id="upgrade-spots-badge">100/100 Spots Left</span>
+          <span class="eyebrow mono" id="upgrade-spots-badge">Spots 1–25 · 100/100 Left</span>
           <strong>Founding Lifetime</strong>
-          <span class="upgrade-option-sub">Pay once · Full archive + all updates</span>
-          <span class="mono upgrade-option-price">₹2,999</span>
+          <span class="upgrade-option-sub">Pay once · Price steps ₹1,999 → ₹2,499 → ₹2,999</span>
+          <span class="mono upgrade-option-price" id="upgrade-lifetime-price">₹1,999</span>
         </button>
       </div>
     </div>
@@ -590,6 +590,6 @@
 
   <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261229-3" defer></script>
+  <script src="app.js?v=20261229-4" defer></script>
 </body>
 </html>

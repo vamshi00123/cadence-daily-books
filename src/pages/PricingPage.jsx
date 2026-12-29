@@ -91,6 +91,11 @@ export function PricingPage({
   }, [firestore, docFn, onSnapshotFn]);
 
   const isLifetimeSoldOut = spotsLeft <= 0;
+  const claimedSpotsCount = Math.max(0, totalSpots - spotsLeft);
+  const currentFoundingPrice = claimedSpotsCount < 25 ? 1999 : (claimedSpotsCount < 60 ? 2499 : 2999);
+  const nextSpotNum = Math.min(totalSpots, claimedSpotsCount + 1);
+  const currentStepId = claimedSpotsCount < 25 ? "tier1" : (claimedSpotsCount < 60 ? "tier2" : "tier3");
+  const nextTierPrice = claimedSpotsCount < 25 ? 2499 : (claimedSpotsCount < 60 ? 2999 : null);
   const claimedPercent = useMemo(() => {
     const claimed = Math.max(0, totalSpots - spotsLeft);
     return Math.min(100, Math.round((claimed / totalSpots) * 100));
@@ -367,26 +372,28 @@ export function PricingPage({
             </button>
           </article>
 
-          {/* 4. Founding Listener Lifetime Deal (100-Spot Scarcity Counter) */}
+          {/* 4. Founding Listener Lifetime Deal (Stepped 100-Spot Scarcity Counter) */}
           <article
             className="flex flex-col justify-between rounded-[22px] p-6"
             style={{ backgroundColor: "var(--surface)", border: "1px solid var(--border-strong)" }}
           >
             <div>
               <span className="text-xs uppercase tracking-[0.12em]" style={{ fontFamily: "var(--font-mono)", color: "var(--accent)" }}>
-                Strictly Capped · First 100
+                {isLifetimeSoldOut ? "Sold Out · 100 / 100" : (currentStepId === "tier1" ? "Spots 1–25 Active" : (currentStepId === "tier2" ? "Spots 26–60 Active" : "Spots 61–100 Active"))}
               </span>
               <h2 className="mt-1 text-2xl font-semibold" style={{ fontFamily: "var(--font-serif)" }}>Founding Listener</h2>
               <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="text-3xl font-bold" style={{ fontFamily: "var(--font-mono)" }}>₹2,999</span>
+                <span className="text-3xl font-bold" style={{ fontFamily: "var(--font-mono)" }}>₹{currentFoundingPrice.toLocaleString("en-IN")}</span>
                 <span className="text-xs" style={{ color: "var(--text-muted)" }}>one-time</span>
               </div>
 
-              {/* Live Firestore Scarcity Progress Bar */}
+              {/* Live Firestore Scarcity Progress Bar + Stepped Ladder */}
               <div className="mt-4 rounded-xl p-3" style={{ backgroundColor: "var(--surface-elevated)", border: "1px solid var(--border)" }}>
                 <div className="flex items-center justify-between text-xs" style={{ fontFamily: "var(--font-mono)" }}>
                   <span>{isLifetimeSoldOut ? "0 of 100 spots left" : `${spotsLeft} of ${totalSpots} spots left`}</span>
-                  <span style={{ color: "var(--accent)" }}>{claimedPercent}% claimed</span>
+                  <span style={{ color: "var(--accent)" }}>
+                    {isLifetimeSoldOut ? "100% claimed" : (nextTierPrice ? `Next: ₹${nextTierPrice.toLocaleString("en-IN")}` : "Final tier")}
+                  </span>
                 </div>
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--surface-muted)" }}>
                   <div
@@ -394,12 +401,18 @@ export function PricingPage({
                     style={{ width: `${claimedPercent}%`, backgroundColor: "var(--accent)" }}
                   />
                 </div>
+                <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-[10px] text-center" style={{ fontFamily: "var(--font-mono)" }}>
+                  <span className="rounded py-1" style={{ border: "1px solid var(--border)", ...(currentStepId === "tier1" && !isLifetimeSoldOut ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 700 } : { opacity: 0.55 }) }}>1–25: ₹1,999</span>
+                  <span className="rounded py-1" style={{ border: "1px solid var(--border)", ...(currentStepId === "tier2" && !isLifetimeSoldOut ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 700 } : { opacity: 0.55 }) }}>26–60: ₹2,499</span>
+                  <span className="rounded py-1" style={{ border: "1px solid var(--border)", ...(currentStepId === "tier3" && !isLifetimeSoldOut ? { borderColor: "var(--accent)", color: "var(--accent)", fontWeight: 700 } : { opacity: 0.55 }) }}>61–100: ₹2,999</span>
+                </div>
               </div>
 
               <ul className="mt-4 space-y-2.5 text-sm">
-                <li>• Pay once, listen forever</li>
-                <li>• Permanent Founding Listener Badge</li>
-                <li>• All Pro features &amp; future upgrades</li>
+                <li>• Pay once, listen 7 days a week forever</li>
+                <li>• Full past &amp; future archive unlocked</li>
+                <li>• Founding Listener #1–100 recognition</li>
+                <li>• All new categories &amp; reasoning upgrades</li>
               </ul>
             </div>
 
@@ -418,7 +431,7 @@ export function PricingPage({
                 ? "Sold Out (100 / 100 Claimed)"
                 : loadingTier === "lifetime"
                   ? "Opening Checkout..."
-                  : "Claim Founding Spot · ₹2,999"}
+                  : `Claim Spot #${nextSpotNum} · ₹${currentFoundingPrice.toLocaleString("en-IN")}`}
             </button>
           </article>
         </section>
@@ -447,7 +460,7 @@ export function PricingPage({
                   <th className="p-4 font-semibold">Free (₹0)</th>
                   <th className="p-4 font-semibold">Weekly (₹49)</th>
                   <th className="p-4 font-semibold" style={{ color: "var(--accent)" }}>Annual Pro (₹1,499)</th>
-                  <th className="p-4 font-semibold">Lifetime (₹2,999)</th>
+                  <th className="p-4 font-semibold">Lifetime (₹1,999–₹2,999)</th>
                 </tr>
               </thead>
               <tbody>
