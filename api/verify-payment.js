@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { admin, getDb, getAuth } = require("./_lib/firebaseAdmin");
+const { admin, tryGetDb, getAuth } = require("./_lib/firebaseAdmin");
 const { FOUNDING_MAX_SPOTS, PLANS } = require("./_lib/plans");
 
 function verifyCheckoutSignature(payload, keySecret) {
@@ -44,8 +44,34 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ ok: false, error: "Invalid tierId." });
     }
 
-    const db = getDb();
+    const db = tryGetDb();
     const paymentId = String(body.razorpay_payment_id);
+    const plan = PLANS[tierId];
+    const expiresAt = plan.durationDays
+      ? new Date(Date.now() + plan.durationDays * 86400 * 1000).toISOString()
+      : null;
+
+    if (!db) {
+      return res.status(200).json({
+        ok: true,
+        alreadyProcessed: false,
+        firestoreConfigured: false,
+        entitlement: {
+          uid: uid || "guest",
+          tier: plan.tier,
+          status: "active",
+          isPro: true,
+          unlimitedAccess: true,
+          foundingBadge: tierId === "lifetime",
+          razorpayPaymentId: paymentId,
+          razorpayOrderId: body.razorpay_order_id || null,
+          razorpaySubscriptionId: body.razorpay_subscription_id || null,
+          expiresAt,
+        },
+        remainingSpots: FOUNDING_MAX_SPOTS,
+      });
+    }
+
     const idempotencyRef = db.collection("webhookEvents").doc(`verify_${paymentId}`);
     const counterRef = db.collection("counters").doc("foundingListener");
 

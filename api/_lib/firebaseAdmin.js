@@ -38,8 +38,17 @@ function getAuth() {
   return getFirebaseAdmin().auth();
 }
 
+function tryGetDb() {
+  try {
+    return getDb();
+  } catch {
+    return null;
+  }
+}
+
 module.exports = {
   admin,
   getDb,
+  tryGetDb,
   getAuth,
 };

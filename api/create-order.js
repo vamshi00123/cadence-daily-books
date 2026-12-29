@@ -1,6 +1,6 @@
 const Razorpay = require("razorpay");
 const crypto = require("crypto");
-const { admin, getDb, getAuth } = require("./_lib/firebaseAdmin");
+const { admin, tryGetDb, getAuth } = require("./_lib/firebaseAdmin");
 const { FOUNDING_MAX_SPOTS, PLANS, getAppUrl, getRazorpayPlanId } = require("./_lib/plans");
 
 function getRazorpayClient() {
@@ -54,30 +54,32 @@ module.exports = async function handler(req, res) {
     }
 
     const uid = await resolveVerifiedUid(req, body.userId);
-    const db = getDb();
+    const db = tryGetDb();
     const appUrl = getAppUrl();
     const { client: razorpay, keyId } = getRazorpayClient();
 
-    // Pre-check Founding Listener cap before creating a Razorpay order
+    // Pre-check Founding Listener cap before creating a Razorpay order (when Firestore is configured)
     if (tierId === "lifetime") {
-      const counterRef = db.collection("counters").doc("foundingListener");
-      const counterSnap = await counterRef.get();
-      if (!counterSnap.exists) {
-        await counterRef.set({
-          totalSpots: FOUNDING_MAX_SPOTS,
-          remainingSpots: FOUNDING_MAX_SPOTS,
-          claimedSpots: 0,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      } else {
-        const remaining = Number(counterSnap.data().remainingSpots ?? 0);
-        if (remaining <= 0) {
-          return res.status(409).json({
-            ok: false,
-            code: "SOLD_OUT",
-            error: "All 100 Founding Listener Lifetime spots have been claimed.",
-            remainingSpots: 0,
+      if (db) {
+        const counterRef = db.collection("counters").doc("foundingListener");
+        const counterSnap = await counterRef.get();
+        if (!counterSnap.exists) {
+          await counterRef.set({
+            totalSpots: FOUNDING_MAX_SPOTS,
+            remainingSpots: FOUNDING_MAX_SPOTS,
+            claimedSpots: 0,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
+        } else {
+          const remaining = Number(counterSnap.data().remainingSpots ?? 0);
+          if (remaining <= 0) {
+            return res.status(409).json({
+              ok: false,
+              code: "SOLD_OUT",
+              error: "All 100 Founding Listener Lifetime spots have been claimed.",
+              remainingSpots: 0,
+            });
+          }
         }
       }
 
@@ -94,17 +96,19 @@ module.exports = async function handler(req, res) {
         },
       });
 
-      await db.collection("orders").doc(order.id).set({
-        orderId: order.id,
-        uid,
-        tierId: "lifetime",
-        targetTier: plan.tier,
-        billingMode: "order",
-        expectedAmountPaise: plan.amountPaise,
-        currency: "INR",
-        status: "created",
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      if (db) {
+        await db.collection("orders").doc(order.id).set({
+          orderId: order.id,
+          uid,
+          tierId: "lifetime",
+          targetTier: plan.tier,
+          billingMode: "order",
+          expectedAmountPaise: plan.amountPaise,
+          currency: "INR",
+          status: "created",
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
 
       return res.status(200).json({
         ok: true,
@@ -141,18 +145,20 @@ module.exports = async function handler(req, res) {
       },
     });
 
-    await db.collection("orders").doc(subscription.id).set({
-      subscriptionId: subscription.id,
-      uid,
-      tierId,
-      targetTier: plan.tier,
-      billingMode: "subscription",
-      razorpayPlanId,
-      expectedAmountPaise: plan.amountPaise,
-      currency: "INR",
-      status: "created",
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+    if (db) {
+      await db.collection("orders").doc(subscription.id).set({
+        subscriptionId: subscription.id,
+        uid,
+        tierId,
+        targetTier: plan.tier,
+        billingMode: "subscription",
+        razorpayPlanId,
+        expectedAmountPaise: plan.amountPaise,
+        currency: "INR",
+        status: "created",
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    }
 
     return res.status(200).json({
       ok: true,
