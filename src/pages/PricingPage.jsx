@@ -374,9 +374,21 @@ export function PricingPage({
 
           {/* 4. Founding Listener Lifetime Deal (Stepped 100-Spot Scarcity Counter) */}
           <article
-            className="flex flex-col justify-between rounded-[22px] p-6"
+            className="relative flex flex-col justify-between rounded-[22px] p-6"
             style={{ backgroundColor: "var(--surface)", border: "1px solid var(--border-strong)" }}
           >
+            <div
+              role="status"
+              className="founding-popup-pill mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+              style={{
+                backgroundColor: "var(--accent-soft)",
+                border: "1px solid var(--accent)",
+                color: "var(--accent)",
+              }}
+            >
+              <span className="popup-dot" aria-hidden="true" />
+              <span>15 are already added in this category.</span>
+            </div>
             <div>
               <span className="text-xs uppercase tracking-[0.12em]" style={{ fontFamily: "var(--font-mono)", color: "var(--accent)" }}>
                 {isLifetimeSoldOut ? "Sold Out · 100 / 100" : (currentStepId === "tier1" ? "Spots 1–25 Active" : (currentStepId === "tier2" ? "Spots 26–60 Active" : "Spots 61–100 Active"))}

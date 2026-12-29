@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#12100c">
-  <title>VK Summary — Owner Admin Sanctuary</title>
+  <title>VK Summary — Owner Admin Dashboard</title>
+  <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261229-1">
+  <link rel="stylesheet" href="styles.css?v=20261229-5">
 </head>
 <body>
   <div class="analog-grain-layer" aria-hidden="true"></div>
@@ -21,135 +21,312 @@
             <path d="M9.5 8.5v7l6-3.5-6-3.5Z" fill="currentColor" />
           </svg>
         </span>
-        <span class="brand-name">VK Summary · Admin</span>
+        <span class="brand-name">VK Summary</span>
       </a>
-      <nav class="top-actions" aria-label="Admin navigation">
+
+      <nav class="top-actions admin-header-actions" aria-label="Admin controls">
         <a href="./" class="quiet-nav-btn">← Live Site</a>
+        <a href="./pricing.html" class="quiet-nav-btn">Pricing</a>
+        <button type="button" class="quiet-nav-btn theme-cycle-btn" id="admin-theme-btn">
+          <span class="mono" id="admin-theme-label">Midnight Paper</span>
+        </button>
         <button type="button" class="quiet-nav-btn hidden" id="admin-signout-btn">Sign Out</button>
       </nav>
     </div>
   </header>
 
   <main class="container admin-container">
-    <!-- Auth / Access Gate -->
-    <section id="admin-auth-gate" class="clean-card admin-gate-card">
-      <span class="eyebrow mono">OWNER-ONLY DASHBOARD · ADMIN_EMAIL LOCKED</span>
-      <h1 class="book-title" style="margin-top: 8px;">Sign in to VK Summary Admin</h1>
-      <p id="admin-gate-msg" class="legal-intro" style="margin-bottom: 1.2rem;">
-        Authenticate with your verified owner Firebase account (<code>ADMIN_EMAIL</code>) to view revenue, payments,
-        subscriptions, and listen to all summaries. Unauthorized accounts receive <code>403 Forbidden</code>.
+    <!-- Owner Authentication Gate -->
+    <section id="admin-auth-gate" class="premium-card admin-gate-card" aria-labelledby="admin-gate-title">
+      <span class="eyebrow mono">PRIVATE OWNER CONSOLE</span>
+      <h1 id="admin-gate-title" class="section-serif-title">Owner Access Only</h1>
+      <p class="section-muted-copy">
+        Restricted strictly to the configured <code>ADMIN_EMAIL</code> via Firebase Authentication and server-side verification.
       </p>
 
-      <div id="admin-error-box" class="pricing-alert pricing-alert-error hidden" role="alert" style="margin: 0 0 1rem;">
-        <span id="admin-error-text"></span>
-        <a href="./" class="mini-action-btn">Return Home</a>
-      </div>
+      <div id="admin-auth-status" class="auth-status-banner hidden" role="alert"></div>
 
-      <div id="admin-auth-controls" class="admin-auth-stack">
-        <button type="button" class="primary-btn" id="admin-google-signin-btn">Continue with Google (Owner)</button>
-        <div class="divider-line" style="margin: 1rem 0;"></div>
+      <div class="admin-auth-stack">
+        <button type="button" class="cta-btn cta-btn-primary" id="admin-google-btn">
+          Continue with Google (Owner)
+        </button>
+
         <form id="admin-email-form" class="admin-email-form">
-          <label class="sr-only" for="admin-email-input">Owner Email</label>
-          <input type="email" id="admin-email-input" class="search-input" placeholder="Owner email (ADMIN_EMAIL)" required>
-          <label class="sr-only" for="admin-password-input">Password</label>
-          <input type="password" id="admin-password-input" class="search-input" placeholder="Firebase Auth password" required>
-          <button type="submit" class="ghost-btn">Sign In with Email</button>
+          <input type="email" id="admin-email-input" class="admin-input" placeholder="Owner Email (ADMIN_EMAIL)" required autocomplete="email">
+          <input type="password" id="admin-pass-input" class="admin-input" placeholder="Password" required autocomplete="current-password">
+          <button type="submit" class="quiet-nav-btn">Sign In with Email</button>
         </form>
       </div>
     </section>
 
-    <!-- Protected Admin Content (Hidden until 200 OK from /api/admin-data) -->
-    <div id="admin-dashboard" class="hidden">
-      <header class="admin-header-row">
+    <!-- Segregated Owner Dashboard -->
+    <section id="admin-dashboard" class="hidden" aria-label="Owner Admin Dashboard">
+      <div class="admin-header-row">
         <div>
-          <span class="eyebrow mono" id="admin-owner-badge">VERIFIED OWNER</span>
-          <h1 class="book-title" style="margin-top: 6px;">Revenue, Members &amp; Audio Vault</h1>
+          <span class="eyebrow mono" id="admin-owner-badge">OWNER · VERIFIED</span>
+          <h1 class="pricing-title">Revenue, Users &amp; Rain Room</h1>
         </div>
-        <button type="button" class="quiet-nav-btn" id="admin-refresh-btn">Refresh Data</button>
-      </header>
+        <div class="admin-controls-row">
+          <button type="button" class="quiet-nav-btn" id="admin-quick-rain-btn">🌧 Rainy Effect: Off</button>
+          <button type="button" class="quiet-nav-btn" id="admin-refresh-btn">↻ Refresh Data</button>
+        </div>
+      </div>
 
-      <!-- KPI Cards -->
-      <section class="admin-kpi-grid" aria-label="Key business metrics">
-        <article class="clean-card admin-kpi">
-          <span class="eyebrow mono">TOTAL REVENUE</span>
-          <strong class="admin-kpi-val mono" id="kpi-revenue">₹0</strong>
-          <span class="admin-kpi-sub" id="kpi-payments-count">0 verified payments</span>
-        </article>
-        <article class="clean-card admin-kpi">
-          <span class="eyebrow mono">ACTIVE SUBSCRIPTIONS</span>
-          <strong class="admin-kpi-val mono" id="kpi-subs">0</strong>
-          <span class="admin-kpi-sub" id="kpi-subs-expired">0 expired / cancelled</span>
-        </article>
-        <article class="clean-card admin-kpi">
-          <span class="eyebrow mono">FREE VS. PRO USERS</span>
-          <strong class="admin-kpi-val mono" id="kpi-users-ratio">0 / 0</strong>
-          <span class="admin-kpi-sub">Pro / Free listeners</span>
-        </article>
-        <article class="clean-card admin-kpi">
-          <span class="eyebrow mono">FOUNDING SPOTS LEFT</span>
-          <strong class="admin-kpi-val mono" id="kpi-founding">100 / 100</strong>
-          <span class="admin-kpi-sub">Capped ₹2,999 lifetime</span>
-        </article>
-      </section>
+      <!-- Segregated Section Tabs -->
+      <nav class="admin-tabs" role="tablist" aria-label="Dashboard sections">
+        <button type="button" class="admin-tab-btn is-active" role="tab" aria-selected="true" data-admin-tab="overview">
+          <span>Overview</span>
+        </button>
+        <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-admin-tab="payments">
+          <span>Payments</span>
+          <span class="admin-tab-count" id="tab-count-payments">0</span>
+        </button>
+        <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-admin-tab="users">
+          <span>Registered Users</span>
+          <span class="admin-tab-count" id="tab-count-users">0</span>
+        </button>
+        <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" data-admin-tab="audio">
+          <span>Audio &amp; Rain Room</span>
+          <span class="admin-tab-count" id="tab-count-books">0</span>
+        </button>
+      </nav>
 
-      <!-- Embedded Audio Player for All Book Summaries -->
-      <section class="clean-card admin-section" aria-label="Embedded summary audio player">
+      <!-- SECTION 1: OVERVIEW -->
+      <div id="admin-panel-overview" class="admin-panel" role="tabpanel" aria-label="Overview">
+        <div class="admin-kpi-grid">
+          <article class="premium-card admin-kpi">
+            <span class="eyebrow mono">TOTAL REVENUE</span>
+            <strong class="admin-kpi-val mono" id="kpi-revenue">₹0</strong>
+            <span class="admin-kpi-sub" id="kpi-payments-count">0 payments captured</span>
+          </article>
+          <article class="premium-card admin-kpi">
+            <span class="eyebrow mono">REGISTERED USERS</span>
+            <strong class="admin-kpi-val mono" id="kpi-registered-total">0</strong>
+            <span class="admin-kpi-sub" id="kpi-users-ratio">0 Free · 0 Pro</span>
+          </article>
+          <article class="premium-card admin-kpi">
+            <span class="eyebrow mono">ACTIVE PASSES</span>
+            <strong class="admin-kpi-val mono" id="kpi-subs">0</strong>
+            <span class="admin-kpi-sub" id="kpi-subs-expired">0 expired / cancelled</span>
+          </article>
+          <article class="premium-card admin-kpi">
+            <span class="eyebrow mono">FOUNDING SPOTS LEFT</span>
+            <strong class="admin-kpi-val mono" id="kpi-founding">100 / 100</strong>
+            <span class="admin-kpi-sub">Stepped ₹1,999 → ₹2,999 cap</span>
+          </article>
+        </div>
+
+        <section class="premium-card admin-section">
+          <div class="admin-section-head">
+            <div>
+              <span class="eyebrow mono">SEGREGATED WORKSPACES</span>
+              <h2 class="section-serif-title">Jump Straight to Any Section</h2>
+            </div>
+          </div>
+          <div class="admin-segregated-summary">
+            <button type="button" class="admin-mini-stat" data-jump-tab="payments">
+              <span class="admin-mini-stat-label">Payments Ledger</span>
+              <span class="admin-mini-stat-val" id="ov-payments-val">0 Orders</span>
+              <span class="admin-kpi-sub">Sorted by date, ₹ amount &amp; plan →</span>
+            </button>
+            <button type="button" class="admin-mini-stat" data-jump-tab="users">
+              <span class="admin-mini-stat-label">Registered People</span>
+              <span class="admin-mini-stat-val" id="ov-users-val">0 Accounts</span>
+              <span class="admin-kpi-sub">Sorted Free vs Pro &amp; reads →</span>
+            </button>
+            <button type="button" class="admin-mini-stat" data-jump-tab="audio">
+              <span class="admin-mini-stat-label">Rainy Effect &amp; Audio</span>
+              <span class="admin-mini-stat-val" id="ov-rain-val">Studio Sound</span>
+              <span class="admin-kpi-sub">Experience Rain + Book Player →</span>
+            </button>
+            <div class="admin-mini-stat">
+              <span class="admin-mini-stat-label">Pro Conversion</span>
+              <span class="admin-mini-stat-val" id="ov-conv-val">0%</span>
+              <span class="admin-kpi-sub">Paid / Total registered accounts</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- SECTION 2: PAYMENTS (SORTED & FILTERABLE) -->
+      <section id="admin-panel-payments" class="premium-card admin-section admin-panel hidden" role="tabpanel" aria-label="Payments">
         <div class="admin-section-head">
           <div>
-            <span class="eyebrow mono">OWNER LISTENING ROOM</span>
-            <h2 class="section-serif-heading" style="margin: 4px 0 0;">Listen to Every Book Summary</h2>
+            <span class="eyebrow mono">SEGREGATED · PAYMENTS LEDGER</span>
+            <h2 class="section-serif-title">All Transactions (Sorted)</h2>
           </div>
-          <span class="mono" id="admin-now-playing-label" style="color: var(--accent); font-size: 0.78rem;">Select an edition</span>
+          <div class="admin-controls-row">
+            <input type="search" id="admin-payments-search" class="admin-input" placeholder="Search email, payment ID, plan..." aria-label="Search payments">
+            <select id="admin-payments-filter" class="admin-select" aria-label="Filter payments by plan">
+              <option value="all">All Plans &amp; Statuses</option>
+              <option value="weekly">Weekly Pass</option>
+              <option value="annual">Annual Pro</option>
+              <option value="lifetime">Founding Lifetime</option>
+              <option value="captured">Paid / Captured Only</option>
+            </select>
+            <select id="admin-payments-sort" class="admin-select" aria-label="Sort payments">
+              <option value="date_desc">Sort: Newest First</option>
+              <option value="date_asc">Sort: Oldest First</option>
+              <option value="amount_desc">Sort: Highest Amount (₹)</option>
+              <option value="amount_asc">Sort: Lowest Amount (₹)</option>
+              <option value="plan_asc">Sort: Plan (A–Z)</option>
+              <option value="email_asc">Sort: Payer Email (A–Z)</option>
+            </select>
+          </div>
         </div>
 
-        <audio id="admin-audio-player" controls preload="none" class="admin-audio-el"></audio>
-        <div id="admin-books-list" class="admin-books-grid"></div>
-      </section>
+        <div class="admin-segregated-summary">
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Shown Transactions</span>
+            <strong class="admin-mini-stat-val" id="pay-sum-count">0</strong>
+          </div>
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Filtered Revenue</span>
+            <strong class="admin-mini-stat-val" id="pay-sum-amount">₹0</strong>
+          </div>
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Average Ticket</span>
+            <strong class="admin-mini-stat-val" id="pay-sum-avg">₹0</strong>
+          </div>
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Latest Order</span>
+            <strong class="admin-mini-stat-val" id="pay-sum-latest">—</strong>
+          </div>
+        </div>
 
-      <!-- Full Payment History -->
-      <section class="clean-card admin-section" aria-label="Payment history">
-        <span class="eyebrow mono">RAZORPAY + FIRESTORE LEDGER</span>
-        <h2 class="section-serif-heading" style="margin: 4px 0 12px;">Payment History</h2>
-        <div class="matrix-scroll">
-          <table class="comparison-table">
+        <div class="admin-table-wrap">
+          <table class="admin-table">
             <thead>
               <tr>
-                <th>Who Paid</th>
-                <th>Amount</th>
+                <th>Date</th>
+                <th>Payer Email</th>
                 <th>Plan</th>
+                <th>Amount</th>
                 <th>Status</th>
                 <th>Payment ID</th>
-                <th>When</th>
               </tr>
             </thead>
-            <tbody id="admin-payments-tbody"></tbody>
+            <tbody id="admin-payments-tbody">
+              <tr><td colspan="6" class="muted-cell">No payments recorded yet.</td></tr>
+            </tbody>
           </table>
         </div>
       </section>
 
-      <!-- Users & Subscriptions -->
-      <section class="clean-card admin-section" aria-label="Users and subscriptions">
-        <span class="eyebrow mono">ENTITLEMENTS</span>
-        <h2 class="section-serif-heading" style="margin: 4px 0 12px;">Users &amp; Subscriptions</h2>
-        <div class="matrix-scroll">
-          <table class="comparison-table">
+      <!-- SECTION 3: REGISTERED USERS (SORTED & FILTERABLE) -->
+      <section id="admin-panel-users" class="premium-card admin-section admin-panel hidden" role="tabpanel" aria-label="Registered Users">
+        <div class="admin-section-head">
+          <div>
+            <span class="eyebrow mono">SEGREGATED · REGISTERED PEOPLE</span>
+            <h2 class="section-serif-title">Registered Accounts &amp; Entitlements</h2>
+          </div>
+          <div class="admin-controls-row">
+            <input type="search" id="admin-users-search" class="admin-input" placeholder="Search email or UID..." aria-label="Search registered users">
+            <select id="admin-users-filter" class="admin-select" aria-label="Filter registered users">
+              <option value="all">All Registered Users</option>
+              <option value="pro">Pro &amp; Founding Only</option>
+              <option value="free">Free Tier Only</option>
+              <option value="founding">Founding Badge Holders</option>
+              <option value="expired">Expired / Cancelled</option>
+            </select>
+            <select id="admin-users-sort" class="admin-select" aria-label="Sort registered users">
+              <option value="updated_desc">Sort: Recently Active</option>
+              <option value="tier_pro_first">Sort: Pro &amp; Founding First</option>
+              <option value="reads_desc">Sort: Most Books Listened</option>
+              <option value="email_asc">Sort: Email (A–Z)</option>
+              <option value="tier_free_first">Sort: Free Users First</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="admin-segregated-summary">
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Total Registered</span>
+            <strong class="admin-mini-stat-val" id="usr-sum-total">0</strong>
+          </div>
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Pro &amp; Founding</span>
+            <strong class="admin-mini-stat-val" id="usr-sum-pro">0</strong>
+          </div>
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Free Listeners</span>
+            <strong class="admin-mini-stat-val" id="usr-sum-free">0</strong>
+          </div>
+          <div class="admin-mini-stat">
+            <span class="admin-mini-stat-label">Showing Matching</span>
+            <strong class="admin-mini-stat-val" id="usr-sum-shown">0</strong>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
             <thead>
               <tr>
-                <th>User / Email</th>
-                <th>Tier</th>
+                <th>Registered User / Session</th>
+                <th>Plan &amp; Badge</th>
                 <th>Status</th>
-                <th>Pro</th>
-                <th>Books Used</th>
-                <th>Expires / Updated</th>
+                <th>Books Listened</th>
+                <th>Expires</th>
+                <th>Last Updated</th>
               </tr>
             </thead>
-            <tbody id="admin-users-tbody"></tbody>
+            <tbody id="admin-users-tbody">
+              <tr><td colspan="6" class="muted-cell">No registered users recorded yet.</td></tr>
+            </tbody>
           </table>
         </div>
       </section>
-    </div>
+
+      <!-- SECTION 4: AUDIO & RAINY EFFECT ROOM -->
+      <section id="admin-panel-audio" class="premium-card admin-section admin-panel hidden" role="tabpanel" aria-label="Audio and Rain Room">
+        <!-- Studio Rainy Effect Experience -->
+        <div class="admin-rain-stage" id="admin-rain-stage">
+          <canvas id="admin-rain-canvas" class="admin-rain-canvas" aria-hidden="true"></canvas>
+          <div class="admin-rain-content">
+            <div class="admin-rain-head">
+              <div>
+                <span class="eyebrow mono">STUDIO SOUNDSCAPE · RAINY EFFECT</span>
+                <h2 class="section-serif-title">Owner Rainy Lounge</h2>
+                <p class="admin-kpi-sub">
+                  Experience the exact Library Rain, Warm Vinyl, and Deep Brown audio synthesis layered behind any book summary.
+                </p>
+              </div>
+              <span class="admin-badge" id="admin-rain-status">Soundscape Off</span>
+            </div>
+
+            <div class="admin-sound-pills" role="radiogroup" aria-label="Dashboard ambient soundscape">
+              <button type="button" class="admin-sound-pill is-active" data-admin-sound="off">Off</button>
+              <button type="button" class="admin-sound-pill" data-admin-sound="rain">🌧 Library Rain</button>
+              <button type="button" class="admin-sound-pill" data-admin-sound="vinyl">Warm Vinyl</button>
+              <button type="button" class="admin-sound-pill" data-admin-sound="brown">Deep Brown</button>
+            </div>
+
+            <label class="admin-rain-volume-row" for="admin-rain-volume">
+              <span>Ambience Intensity</span>
+              <input type="range" id="admin-rain-volume" min="0.04" max="0.5" step="0.01" value="0.22">
+              <span class="mono" id="admin-rain-vol-label">44%</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Embedded Book Player -->
+        <div class="admin-section-head">
+          <div>
+            <span class="eyebrow mono">EMBEDDED OWNER PLAYER</span>
+            <h2 class="section-serif-title">Listen to Any Daily Summary</h2>
+          </div>
+          <span class="mono admin-kpi-sub" id="admin-now-playing-label">Select a book below</span>
+        </div>
+
+        <audio id="admin-audio-player" class="admin-audio-el" controls preload="none"></audio>
+
+        <div id="admin-books-list" class="admin-books-grid"></div>
+      </section>
+    </section>
   </main>
 
-  <script src="admin.js?v=20261229-1" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="admin.js?v=20261229-5"></script>
 </body>
 </html>

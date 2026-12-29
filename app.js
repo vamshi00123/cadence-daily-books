@@ -162,9 +162,6 @@
     openArchiveBtn: document.getElementById("open-archive-btn"),
     openSparksBtn: document.getElementById("open-sparks-btn"),
     openPrivacyBtn: document.getElementById("open-privacy-btn"),
-    openSupportBtn: document.getElementById("open-support-btn"),
-    openSupportTopBtn: document.getElementById("open-support-top-btn"),
-    supportDialog: document.getElementById("support-dialog"),
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     themeLabel: document.getElementById("theme-label"),
     themeIconSun: document.getElementById("theme-icon-sun"),
@@ -2316,14 +2313,6 @@
     dom.openPrivacyBtn.addEventListener("click", () => {
       dom.privacyStatusMsg.textContent = "";
       dom.privacyDialog.showModal();
-    });
-
-    dom.openSupportBtn.addEventListener("click", () => {
-      dom.supportDialog.showModal();
-    });
-
-    dom.openSupportTopBtn.addEventListener("click", () => {
-      dom.supportDialog.showModal();
     });
 
     dom.clearLocalDataBtn.addEventListener("click", () => {
