@@ -34,6 +34,16 @@ module.exports = async function handler(req, res) {
   }
 
   try {
+    if (!process.env.FIREBASE_PROJECT_ID || !process.env.FIREBASE_CLIENT_EMAIL || !process.env.FIREBASE_PRIVATE_KEY) {
+      return res.status(200).json({
+        ok: true,
+        firestoreConfigured: false,
+        allowed: true,
+        isPro: false,
+        tier: "free",
+        freeBookLimit: FREE_BOOK_LIMIT,
+      });
+    }
     const db = getDb();
 
     if (req.method === "GET") {

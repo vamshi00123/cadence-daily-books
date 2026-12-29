@@ -2148,7 +2148,6 @@
         }
       } catch { /* default newest */ }
 
-      requestBookAccess(chosen);
       renderBook(chosen);
       checkStreakGate(chosen);
     } catch (err) {
