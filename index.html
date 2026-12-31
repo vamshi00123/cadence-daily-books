@@ -23,7 +23,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261229-6">
+  <link rel="stylesheet" href="styles.css?v=20261231-1">
 </head>
 <body class="state-aura">
   <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
@@ -169,10 +169,18 @@
       <!-- Single Clean Reading Column (No Tabs, No 6-Box Grid) -->
       <section class="workspace-section" aria-label="Book review">
         <div class="workspace-bar">
-          <label class="beat-select-wrap" for="beat-select">
-            <span class="mono">Chapter</span>
-            <select id="beat-select" class="beat-select" aria-label="Jump to chapter"></select>
-          </label>
+          <div class="beat-nav-cluster">
+            <div class="beat-dots-rail" id="beat-dots-rail" role="group" aria-label="Chapter quick jump"></div>
+            <label class="beat-select-wrap" for="beat-select">
+              <span class="mono beat-select-label">Chapter</span>
+              <span class="beat-select-shell">
+                <select id="beat-select" name="beatSelect" class="beat-select" aria-label="Jump to chapter"></select>
+                <svg class="beat-select-chevron" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
+            </label>
+          </div>
           <span class="tap-hint mono" id="tap-spark-hint">Tap any sentence to save a Spark</span>
         </div>
 
@@ -206,25 +214,50 @@
         </div>
       </section>
 
-      <!-- Subtle Editorial Footer with Journal Patina Age & Relocated Privacy Shield -->
-      <footer class="editorial-footer" role="contentinfo">
-        <span class="footer-credit">
-          VK Summary · Reviewed &amp; narrated by VK
-          <span class="footer-legal-sep" aria-hidden="true">·</span>
-          <a href="pricing.html" class="footer-inline-link">Pricing</a>
-          <a href="legal.html#terms" class="footer-inline-link">Terms</a>
-          <a href="legal.html#privacy" class="footer-inline-link">Privacy</a>
-          <a href="legal.html#refunds" class="footer-inline-link">Refunds</a>
-        </span>
-        <div class="footer-right">
-          <span class="mono footer-streak" id="footer-streak-label">0 day streak · Fresh parchment</span>
-          <button type="button" class="privacy-shield-btn" id="open-privacy-btn">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-            <span>Private · Zero Trackers</span>
-          </button>
+      <!-- 2-Tier Literary Colophon Footer -->
+      <footer class="editorial-footer colophon-footer" role="contentinfo">
+        <div class="colophon-grid">
+          <div class="colophon-brand-col">
+            <div class="colophon-brand-title">VK Summary</div>
+            <p class="colophon-tagline">One book distilled every morning in 12 quiet minutes.</p>
+            <div class="colophon-seal-pill">
+              <span class="colophon-seal-dot" aria-hidden="true"></span>
+              <span class="mono footer-streak" id="footer-streak-label">0 day streak · Fresh Vellum</span>
+            </div>
+          </div>
+
+          <div class="colophon-nav-col">
+            <span class="colophon-col-heading mono">Explore</span>
+            <ul class="colophon-link-list">
+              <li><button type="button" class="colophon-link-btn" id="footer-archive-btn">Mind Palace Archive</button></li>
+              <li><a href="pricing.html" class="colophon-link">Pricing (₹100/wk)</a></li>
+              <li><a href="podcast.html" class="colophon-link">Podcast RSS</a></li>
+              <li><a href="legal.html#contact" class="colophon-link">Contact</a></li>
+            </ul>
+          </div>
+
+          <div class="colophon-nav-col">
+            <span class="colophon-col-heading mono">Legal &amp; Trust</span>
+            <ul class="colophon-link-list">
+              <li><a href="legal.html#terms" class="colophon-link">Terms</a></li>
+              <li><a href="legal.html#privacy" class="colophon-link">Privacy</a></li>
+              <li><a href="legal.html#refunds" class="colophon-link">Refund Policy</a></li>
+              <li>
+                <button type="button" class="privacy-shield-btn" id="footer-privacy-btn">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span>Private · Zero Trackers</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="colophon-baseline">
+          <span class="colophon-attribution">Reviewed &amp; narrated by VK. Original copyrights belong to their authors.</span>
+          <a href="#top" class="colophon-top-link mono">↑ Back to top</a>
         </div>
       </footer>
     </article>
@@ -549,6 +582,6 @@
 
   <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261231-2" defer></script>
+  <script src="app.js?v=20261231-3" defer></script>
 </body>
 </html>

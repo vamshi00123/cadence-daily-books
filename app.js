@@ -2315,6 +2315,15 @@
       dom.privacyDialog.showModal();
     });
 
+    document.getElementById("footer-privacy-btn")?.addEventListener("click", () => {
+      dom.privacyStatusMsg.textContent = "";
+      dom.privacyDialog.showModal();
+    });
+
+    document.getElementById("footer-archive-btn")?.addEventListener("click", () => {
+      dom.openArchiveBtn.click();
+    });
+
     dom.clearLocalDataBtn.addEventListener("click", () => {
       Object.values(STORAGE_KEYS).forEach((k) => {
         try { localStorage.removeItem(k); } catch { /* ignore */ }
@@ -2796,23 +2805,51 @@
   }
 
   const beatSelect = document.getElementById("beat-select");
+  const beatDotsRail = document.getElementById("beat-dots-rail");
   const phaseEl = document.getElementById("active-beat-phase");
   const titleEl = document.getElementById("active-beat-title");
   if (beatSelect && titleEl) {
     const syncBeatSelect = () => {
       const book = state?.currentBook;
       if (!book?.beats?.length) return;
+      const activeIdx = Number(state.activeBeatIndex || 0);
       if (beatSelect.dataset.bookId !== book.id || beatSelect.options.length !== book.beats.length) {
         beatSelect.dataset.bookId = book.id;
         beatSelect.innerHTML = "";
         book.beats.forEach((b, idx) => {
           const opt = document.createElement("option");
           opt.value = String(idx);
-          opt.textContent = `Beat ${idx + 1} of ${book.beats.length}: ${b.title}`;
+          opt.textContent = `0${idx + 1} · ${b.title}`;
           beatSelect.appendChild(opt);
         });
+
+        if (beatDotsRail) {
+          beatDotsRail.replaceChildren();
+          book.beats.forEach((b, idx) => {
+            const dotBtn = document.createElement("button");
+            dotBtn.type = "button";
+            dotBtn.className = "beat-dot-btn";
+            dotBtn.dataset.beatDot = String(idx);
+            dotBtn.textContent = `0${idx + 1}`;
+            dotBtn.setAttribute("aria-label", `Chapter ${idx + 1}: ${b.title}`);
+            dotBtn.title = b.title;
+            dotBtn.addEventListener("click", () => {
+              if (typeof jumpToBeat === "function") {
+                jumpToBeat(idx, state.isPlaying);
+              }
+            });
+            beatDotsRail.appendChild(dotBtn);
+          });
+        }
       }
-      beatSelect.value = String(state.activeBeatIndex || 0);
+      beatSelect.value = String(activeIdx);
+      if (beatDotsRail) {
+        beatDotsRail.querySelectorAll(".beat-dot-btn").forEach((btn, idx) => {
+          btn.classList.toggle("is-active", idx === activeIdx);
+          btn.classList.toggle("is-done", idx < activeIdx);
+          btn.setAttribute("aria-current", idx === activeIdx ? "step" : "false");
+        });
+      }
     };
 
     beatSelect.addEventListener("change", () => {
