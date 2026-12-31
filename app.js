@@ -2827,4 +2827,44 @@
     observer.observe(titleEl, { childList: true, characterData: true, subtree: true });
     setTimeout(syncBeatSelect, 400);
   }
+
+  /* Seasonal Feature (Jan 2027): Lazy-loaded Lock-Screen Wallpaper Generator */
+  const wp27Btn = document.getElementById("open-wallpaper-2027-btn");
+  if (wp27Btn) {
+    if (Date.now() >= Date.parse("2027-02-01T00:00:00+05:30")) {
+      wp27Btn.remove();
+    } else {
+      let wp27Promise = null;
+      wp27Btn.addEventListener("click", async () => {
+        try {
+          if (!wp27Promise) {
+            wp27Promise = new Promise((resolve, reject) => {
+              if (!document.getElementById("wp27-css")) {
+                const link = document.createElement("link");
+                link.id = "wp27-css";
+                link.rel = "stylesheet";
+                link.href = "features/wallpaper-2027/wallpaper-2027.css?v=20261231-1";
+                document.head.appendChild(link);
+              }
+              const script = document.createElement("script");
+              script.src = "features/wallpaper-2027/wallpaper-2027.js?v=20261231-1";
+              script.onload = resolve;
+              script.onerror = () => reject(new Error("Could not load wallpaper studio."));
+              document.head.appendChild(script);
+            });
+          }
+          await wp27Promise;
+          const b = state.currentBook || {};
+          window.VKWallpaper2027?.open({
+            quote: dom.activeBeatInsight?.textContent || b.coreThesis || "",
+            title: b.title || "VK Summary",
+            author: b.author || "Morning Edition",
+          });
+        } catch (err) {
+          wp27Promise = null;
+          showToast(err?.message || "Wallpaper studio unavailable.");
+        }
+      });
+    }
+  }
 })();
