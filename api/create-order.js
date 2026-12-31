@@ -131,36 +131,79 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // Weekly (INR 49/week) or Annual (INR 1499/year) Razorpay Subscription
+    // Weekly (INR 100/week) or Annual (INR 1499/year): try Razorpay Subscription first,
+    // and fall back seamlessly to a one-time timed Order if Subscription plan creation fails.
     const razorpayPlanId = getRazorpayPlanId(tierId);
-    if (!razorpayPlanId) {
-      return res.status(500).json({
-        ok: false,
-        error: `Server missing ${plan.planEnvKey} configuration.`,
-      });
+    let subscriptionError = null;
+
+    if (razorpayPlanId) {
+      try {
+        const subscription = await razorpay.subscriptions.create({
+          plan_id: razorpayPlanId,
+          customer_notify: 1,
+          total_count: tierId === "weekly" ? 52 : 10,
+          notes: {
+            uid,
+            tierId,
+            targetTier: plan.tier,
+            expectedAmountPaise: String(plan.amountPaise),
+            appUrl,
+          },
+        });
+
+        if (db) {
+          await db.collection("orders").doc(subscription.id).set({
+            subscriptionId: subscription.id,
+            uid,
+            tierId,
+            targetTier: plan.tier,
+            billingMode: "subscription",
+            razorpayPlanId,
+            expectedAmountPaise: plan.amountPaise,
+            currency: "INR",
+            status: "created",
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
+
+        return res.status(200).json({
+          ok: true,
+          mode: "subscription",
+          keyId,
+          subscriptionId: subscription.id,
+          amountPaise: plan.amountPaise,
+          currency: "INR",
+          planName: plan.name,
+          tierId,
+          appUrl,
+        });
+      } catch (subErr) {
+        subscriptionError = subErr?.error?.description || subErr?.description || subErr?.message || "Subscription unavailable";
+      }
     }
 
-    const subscription = await razorpay.subscriptions.create({
-      plan_id: razorpayPlanId,
-      customer_notify: 1,
-      total_count: tierId === "weekly" ? 520 : 20,
+    const receipt = `vk_${tierId}_${crypto.randomBytes(6).toString("hex")}`;
+    const order = await razorpay.orders.create({
+      amount: plan.amountPaise,
+      currency: "INR",
+      receipt,
       notes: {
         uid,
         tierId,
         targetTier: plan.tier,
         expectedAmountPaise: String(plan.amountPaise),
+        ...(subscriptionError ? { subscriptionFallbackReason: String(subscriptionError).slice(0, 200) } : {}),
         appUrl,
       },
     });
 
     if (db) {
-      await db.collection("orders").doc(subscription.id).set({
-        subscriptionId: subscription.id,
+      await db.collection("orders").doc(order.id).set({
+        orderId: order.id,
         uid,
         tierId,
         targetTier: plan.tier,
-        billingMode: "subscription",
-        razorpayPlanId,
+        billingMode: "order",
         expectedAmountPaise: plan.amountPaise,
         currency: "INR",
         status: "created",
@@ -170,20 +213,22 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
-      mode: "subscription",
+      mode: "order",
       keyId,
-      subscriptionId: subscription.id,
+      orderId: order.id,
       amountPaise: plan.amountPaise,
+      amountInr: plan.amountInr,
       currency: "INR",
       planName: plan.name,
       tierId,
       appUrl,
     });
   } catch (err) {
-    const status = err.message && err.message.includes("Authentication") ? 401 : 400;
+    const errMsg = err?.error?.description || err?.description || err?.message || "Unable to initiate payment.";
+    const status = String(errMsg).includes("Authentication") ? 401 : 400;
     return res.status(status).json({
       ok: false,
-      error: err.message || "Unable to initiate payment.",
+      error: errMsg,
     });
   }
 };

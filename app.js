@@ -2461,6 +2461,8 @@
 
   function openUpgradeModal(blockedBook) {
     pendingBlockedBookForPay = blockedBook || null;
+    const archiveDlg = document.getElementById("archive-dialog");
+    if (archiveDlg?.open) archiveDlg.close();
     const dlg = document.getElementById("upgrade-dialog");
     const titleEl = document.getElementById("upgrade-blocked-title");
     const errEl = document.getElementById("upgrade-error-msg");
@@ -2475,20 +2477,26 @@
     }
   }
 
-  async function launchModalRazorpayCheckout(tierId) {
+  async function launchModalRazorpayCheckout(tierId, triggerBtn = null) {
     const errEl = document.getElementById("upgrade-error-msg");
     if (errEl) errEl.classList.add("hidden");
     const ent = readEntitlementState();
 
-    try {
-      const loaded = await loadRazorpaySdkForModal();
-      if (!loaded) throw new Error("Could not load Razorpay Checkout.");
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.style.opacity = "0.7";
+    }
 
-      const orderRes = await fetch("/api/create-order", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tierId, userId: ent.userId }),
-      });
+    try {
+      const [loaded, orderRes] = await Promise.all([
+        loadRazorpaySdkForModal(),
+        fetch("/api/create-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tierId, userId: ent.userId }),
+        }),
+      ]);
+      if (!loaded) throw new Error("Could not load Razorpay Checkout.");
       const orderData = await orderRes.json();
       if (!orderRes.ok || !orderData.ok) {
         throw new Error(orderData.error || "Unable to start Razorpay checkout.");
@@ -2535,6 +2543,7 @@
               errEl.textContent = vErr.message;
               errEl.classList.remove("hidden");
             }
+            document.getElementById("upgrade-dialog")?.showModal();
           }
         },
       });
@@ -2543,6 +2552,7 @@
           errEl.textContent = fail?.error?.description || "Payment failed. Try another method.";
           errEl.classList.remove("hidden");
         }
+        document.getElementById("upgrade-dialog")?.showModal();
       });
       // Close native <dialog> top-layer so Razorpay Checkout appears in front
       document.getElementById("upgrade-dialog")?.close();
@@ -2552,11 +2562,25 @@
         errEl.textContent = err.message || "Checkout unavailable.";
         errEl.classList.remove("hidden");
       }
+      showToast(err.message || "Checkout unavailable.");
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.style.opacity = "";
+      }
     }
   }
 
-  document.querySelectorAll("[data-upgrade-tier]").forEach((btn) => {
-    btn.addEventListener("click", () => launchModalRazorpayCheckout(btn.dataset.upgradeTier));
+  const upgradeDlgEl = document.getElementById("upgrade-dialog");
+  upgradeDlgEl?.addEventListener("click", (e) => {
+    if (e.target === upgradeDlgEl) {
+      upgradeDlgEl.close();
+      return;
+    }
+    const tierBtn = e.target.closest("[data-upgrade-tier]");
+    if (tierBtn && tierBtn.dataset.upgradeTier) {
+      launchModalRazorpayCheckout(tierBtn.dataset.upgradeTier, tierBtn);
+    }
   });
 
   function syncBookListenWithServer(userId, bookId) {

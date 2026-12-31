@@ -163,10 +163,13 @@ const handler = async function (req, res) {
         );
       }
 
-      // Case 2: Weekly / Annual Subscription activated or charged
+      // Case 2: Weekly / Annual Subscription activated/charged or fallback timed order paid
       if (
         (tierId === "weekly" || tierId === "annual") &&
-        (eventType === "subscription.activated" || eventType === "subscription.charged" || eventType === "payment.captured")
+        (eventType === "subscription.activated" ||
+          eventType === "subscription.charged" ||
+          eventType === "payment.captured" ||
+          eventType === "order.paid")
       ) {
         tx.set(
           userRef,
