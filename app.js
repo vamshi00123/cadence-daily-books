@@ -2880,11 +2880,11 @@
                 const link = document.createElement("link");
                 link.id = "wp27-css";
                 link.rel = "stylesheet";
-                link.href = "features/wallpaper-2027/wallpaper-2027.css?v=20261231-1";
+                link.href = "features/wallpaper-2027/wallpaper-2027.css?v=20261231-2";
                 document.head.appendChild(link);
               }
               const script = document.createElement("script");
-              script.src = "features/wallpaper-2027/wallpaper-2027.js?v=20261231-1";
+              script.src = "features/wallpaper-2027/wallpaper-2027.js?v=20261231-2";
               script.onload = resolve;
               script.onerror = () => reject(new Error("Could not load wallpaper studio."));
               document.head.appendChild(script);

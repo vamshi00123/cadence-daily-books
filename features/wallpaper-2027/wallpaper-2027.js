@@ -325,7 +325,7 @@
           <span class="wp27-eyebrow">NEW YEAR EDITION \u2022 JANUARY ONLY</span>
           <h1 id="wp27-title" class="wp27-title">2027 Lock-Screen Wallpaper</h1>
         </div>
-        <button type="button" class="wp27-close-btn" id="wp27-close-btn" aria-label="Close wallpaper generator">
+        <button type="button" class="wp27-close-btn" id="wp27-close-btn" aria-label="Close wallpaper generator" autofocus>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
@@ -371,7 +371,7 @@
               <label class="wp27-label" for="wp27-quote-input">Lock-Screen Quote</label>
               <span class="wp27-counter" id="wp27-counter">0 / 160</span>
             </div>
-            <textarea id="wp27-quote-input" class="wp27-textarea" maxlength="160" rows="3" placeholder="Enter up to 160 characters..." autofocus></textarea>
+            <textarea id="wp27-quote-input" class="wp27-textarea" maxlength="160" rows="3" placeholder="Enter up to 160 characters..."></textarea>
             <div class="wp27-label-row">
               <button type="button" class="wp27-reset-btn" id="wp27-reset-btn">Reset to today's quote</button>
             </div>
@@ -516,6 +516,7 @@
     if (fallbackBox) fallbackBox.hidden = true;
 
     if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
     renderWallpaperCanvas();
   }
 

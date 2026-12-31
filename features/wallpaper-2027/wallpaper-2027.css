@@ -355,6 +355,22 @@ dialog#wallpaper-2027-dialog::backdrop {
   gap: 10px;
 }
 
+@media (max-width: 520px) {
+  .wp27-presets {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .wp27-preset-btn {
+    flex-direction: row;
+    align-items: center;
+    padding: 9px 12px;
+    gap: 10px;
+  }
+  .wp27-phone-shell {
+    width: min(210px, 56vw);
+  }
+}
+
 @media (max-width: 480px) {
   .wp27-meta-grid {
     grid-template-columns: 1fr;
