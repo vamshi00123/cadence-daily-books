@@ -73,23 +73,48 @@ module.exports = async function handler(req, res) {
     }
 
     const idempotencyRef = db.collection("webhookEvents").doc(`verify_${paymentId}`);
+    const paymentRef = db.collection("payments").doc(paymentId);
     const counterRef = db.collection("counters").doc("foundingListener");
 
     const result = await db.runTransaction(async (tx) => {
-      const existing = await tx.get(idempotencyRef);
       const orderKey = body.razorpay_order_id || body.razorpay_subscription_id || "";
-      const orderSnap = orderKey ? await tx.get(db.collection("orders").doc(orderKey)) : null;
+      if (!orderKey) throw new Error("Missing Razorpay order or subscription identifier.");
 
-      if (orderSnap && orderSnap.exists) {
-        uid = uid || orderSnap.data().uid || "";
-        userEmail = userEmail || orderSnap.data().email || "";
+      const orderRef = db.collection("orders").doc(orderKey);
+      const [existing, existingPayment, orderSnap] = await Promise.all([
+        tx.get(idempotencyRef),
+        tx.get(paymentRef),
+        tx.get(orderRef),
+      ]);
+
+      if (!orderSnap.exists) {
+        throw new Error("Order record not found on server.");
       }
+
+      const orderData = orderSnap.data() || {};
+      const authoritativeTierId = String(orderData.tierId || "").trim();
+      if (!["weekly", "annual", "lifetime"].includes(authoritativeTierId)) {
+        throw new Error("Invalid order plan configuration.");
+      }
+      if (tierId && tierId !== authoritativeTierId) {
+        throw new Error("Plan mismatch detected. Please contact support if charged.");
+      }
+      if (uid && orderData.uid && uid !== orderData.uid) {
+        throw new Error("Order ownership mismatch.");
+      }
+
+      uid = orderData.uid || uid;
+      userEmail = userEmail || orderData.email || "";
       if (!uid) throw new Error("Missing user identity for entitlement grant.");
 
+      const effectivePlan = PLANS[authoritativeTierId];
+      const effectiveExpiresAt = effectivePlan.durationDays
+        ? new Date(Date.now() + effectivePlan.durationDays * 86400 * 1000).toISOString()
+        : null;
+
       const userRef = db.collection("users").doc(uid);
-      if (existing.exists) {
-        const userSnap = await tx.get(userRef);
-        const counterSnap = await tx.get(counterRef);
+      if (existing.exists || existingPayment.exists) {
+        const [userSnap, counterSnap] = await Promise.all([tx.get(userRef), tx.get(counterRef)]);
         return {
           alreadyProcessed: true,
           entitlement: userSnap.exists ? userSnap.data() : null,
@@ -99,10 +124,10 @@ module.exports = async function handler(req, res) {
 
       let remainingSpots = FOUNDING_MAX_SPOTS;
       let spotNumber = null;
-      let paidAmountPaise = plan.amountPaise;
-      let paidAmountInr = plan.amountInr;
+      let paidAmountPaise = Number(orderData.expectedAmountPaise || effectivePlan.amountPaise);
+      let paidAmountInr = Math.round(paidAmountPaise / 100);
 
-      if (tierId === "lifetime") {
+      if (authoritativeTierId === "lifetime") {
         const counterSnap = await tx.get(counterRef);
         const cur = counterSnap.exists
           ? counterSnap.data()
@@ -113,8 +138,8 @@ module.exports = async function handler(req, res) {
         }
 
         const stepInfo = getFoundingTierInfo(Number(cur.remainingSpots));
-        paidAmountPaise = orderSnap && orderSnap.exists && orderSnap.data().expectedAmountPaise
-          ? Number(orderSnap.data().expectedAmountPaise)
+        paidAmountPaise = orderData.expectedAmountPaise
+          ? Number(orderData.expectedAmountPaise)
           : stepInfo.currentAmountPaise;
         paidAmountInr = Math.round(paidAmountPaise / 100);
 
@@ -136,22 +161,22 @@ module.exports = async function handler(req, res) {
       const entitlementUpdate = {
         uid,
         ...(userEmail ? { email: userEmail } : {}),
-        tier: plan.tier,
+        tier: effectivePlan.tier,
         status: "active",
         isPro: true,
         unlimitedAccess: true,
-        foundingBadge: tierId === "lifetime",
+        foundingBadge: authoritativeTierId === "lifetime",
         ...(spotNumber ? { foundingSpotNumber: spotNumber } : {}),
         razorpayPaymentId: paymentId,
         razorpayOrderId: body.razorpay_order_id || null,
         razorpaySubscriptionId: body.razorpay_subscription_id || null,
-        expiresAt,
+        expiresAt: effectiveExpiresAt,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 
       tx.set(userRef, entitlementUpdate, { merge: true });
       tx.set(
-        db.collection("payments").doc(paymentId),
+        paymentRef,
         {
           paymentId,
           userId: uid,
@@ -159,8 +184,8 @@ module.exports = async function handler(req, res) {
           amountPaise: paidAmountPaise,
           amountInr: paidAmountInr,
           currency: "INR",
-          plan: plan.name,
-          tier: plan.tier,
+          plan: effectivePlan.name,
+          tier: effectivePlan.tier,
           status: "captured",
           orderId: body.razorpay_order_id || null,
           subscriptionId: body.razorpay_subscription_id || null,
@@ -172,7 +197,7 @@ module.exports = async function handler(req, res) {
       tx.set(idempotencyRef, {
         eventType: "client_verify_checkout",
         uid,
-        tierId,
+        tierId: authoritativeTierId,
         paymentId,
         processedAt: admin.firestore.FieldValue.serverTimestamp(),
       });

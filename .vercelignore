@@ -5,6 +5,7 @@
 .env.example
 scripts/
 models/
+vk-manager/
 requirements.txt
 README.md
 SECURITY.md

@@ -76,21 +76,30 @@ const handler = async function (req, res) {
       let userEmail = paymentEntity?.email || notes.email || "";
       const lookupId = subEntity?.id || paymentEntity?.order_id || orderEntity?.id || "";
 
-      if ((!uid || !tierId || !userEmail) && lookupId) {
-        const orderSnap = await tx.get(db.collection("orders").doc(lookupId));
-        if (orderSnap.exists) {
-          const od = orderSnap.data();
-          uid = uid || od.uid || "";
-          tierId = tierId || od.tierId || "";
-          userEmail = userEmail || od.email || "";
-        }
+      const orderRef = lookupId ? db.collection("orders").doc(lookupId) : null;
+      const paymentDocRef = paymentEntity?.id ? db.collection("payments").doc(String(paymentEntity.id)) : null;
+      const verifyRef = paymentEntity?.id ? db.collection("webhookEvents").doc(`verify_${String(paymentEntity.id)}`) : null;
+      const counterRef = db.collection("counters").doc("foundingListener");
+
+      const [orderSnap, existingPayment, existingVerify] = await Promise.all([
+        orderRef ? tx.get(orderRef) : Promise.resolve(null),
+        paymentDocRef ? tx.get(paymentDocRef) : Promise.resolve(null),
+        verifyRef ? tx.get(verifyRef) : Promise.resolve(null),
+      ]);
+
+      if (orderSnap && orderSnap.exists) {
+        const od = orderSnap.data() || {};
+        uid = od.uid || uid;
+        tierId = od.tierId || tierId;
+        userEmail = userEmail || od.email || "";
       }
 
-      const counterRef = db.collection("counters").doc("foundingListener");
-      let counterSnap = null;
-      if (tierId === "lifetime" && (eventType === "payment.captured" || eventType === "order.paid")) {
-        counterSnap = await tx.get(counterRef);
-      }
+      const isLifetimeCapture = tierId === "lifetime" && (eventType === "payment.captured" || eventType === "order.paid");
+      const userRef = uid ? db.collection("users").doc(uid) : null;
+      const [counterSnap, userSnap] = await Promise.all([
+        isLifetimeCapture ? tx.get(counterRef) : Promise.resolve(null),
+        isLifetimeCapture && userRef ? tx.get(userRef) : Promise.resolve(null),
+      ]);
 
       if (!uid) {
         tx.set(eventRef, {
@@ -102,10 +111,20 @@ const handler = async function (req, res) {
         return { duplicate: false, ignored: true };
       }
 
-      const userRef = db.collection("users").doc(uid);
-
       // Case 1: Founding Listener Lifetime one-time payment captured
-      if (tierId === "lifetime" && (eventType === "payment.captured" || eventType === "order.paid")) {
+      if (isLifetimeCapture) {
+        const existingUserData = userSnap && userSnap.exists ? userSnap.data() || {} : {};
+        const orderMatch = Boolean(
+          existingUserData.foundingBadge &&
+          existingUserData.razorpayOrderId &&
+          existingUserData.razorpayOrderId === (paymentEntity?.order_id || orderEntity?.id)
+        );
+        const alreadyGrantedSpot = Boolean(
+          (existingVerify && existingVerify.exists) ||
+          (existingPayment && existingPayment.exists) ||
+          orderMatch
+        );
+
         const currentData = counterSnap && counterSnap.exists
           ? counterSnap.data()
           : { totalSpots: FOUNDING_MAX_SPOTS, remainingSpots: FOUNDING_MAX_SPOTS, claimedSpots: 0 };
@@ -114,11 +133,11 @@ const handler = async function (req, res) {
         const claimed = Number(currentData.claimedSpots ?? 0);
         const expectedStep = getFoundingTierInfo(remaining);
         const paidPaise = Number(paymentEntity?.amount || orderEntity?.amount_paid || 0);
-        if (paidPaise < expectedStep.currentAmountPaise) {
+        if (paidPaise < expectedStep.currentAmountPaise && !alreadyGrantedSpot) {
           throw new Error(`Underpaid lifetime order: expected ${expectedStep.currentAmountPaise}, got ${paidPaise}`);
         }
 
-        if (remaining <= 0) {
+        if (!alreadyGrantedSpot && remaining <= 0) {
           tx.set(eventRef, {
             eventType,
             entityId,
@@ -129,19 +148,22 @@ const handler = async function (req, res) {
           return { duplicate: false, soldOut: true };
         }
 
-        const nextRemaining = remaining - 1;
-        const nextClaimed = claimed + 1;
+        const spotNumber = alreadyGrantedSpot
+          ? (existingUserData.foundingSpotNumber || claimed || 1)
+          : claimed + 1;
 
-        tx.set(
-          counterRef,
-          {
-            totalSpots: FOUNDING_MAX_SPOTS,
-            remainingSpots: nextRemaining,
-            claimedSpots: nextClaimed,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
+        if (!alreadyGrantedSpot) {
+          tx.set(
+            counterRef,
+            {
+              totalSpots: FOUNDING_MAX_SPOTS,
+              remainingSpots: remaining - 1,
+              claimedSpots: spotNumber,
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
 
         tx.set(
           userRef,
@@ -153,7 +175,7 @@ const handler = async function (req, res) {
             isPro: true,
             unlimitedAccess: true,
             foundingBadge: true,
-            foundingSpotNumber: nextClaimed,
+            foundingSpotNumber: spotNumber,
             razorpayOrderId: paymentEntity?.order_id || orderEntity?.id || null,
             razorpayPaymentId: paymentEntity?.id || null,
             expiresAt: null,

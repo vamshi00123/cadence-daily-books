@@ -581,7 +581,29 @@
     dom.nextBeatBtn.disabled = index >= state.currentBook.beats.length - 1;
 
     const rawText = beat.narrative || "";
-    const parts = rawText.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [rawText];
+    const splitNarrativeSentences = (text) => {
+      const chunks = [];
+      let buf = "";
+      for (let i = 0; i < text.length; i++) {
+        buf += text[i];
+        const ch = text[i];
+        if ((ch === "." || ch === "!" || ch === "?") && (!text[i + 1] || /\s/.test(text[i + 1]))) {
+          while (text[i + 1] && /\s/.test(text[i + 1])) {
+            i++;
+            buf += text[i];
+          }
+          const trimmed = buf.trim();
+          const isAbbrev = /(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|No|Fig|Ch|Vol|[A-Z]|U\.S|U\.K|D\.C|e\.g|i\.e)\.$/i.test(trimmed);
+          if (!isAbbrev) {
+            chunks.push(buf);
+            buf = "";
+          }
+        }
+      }
+      if (buf) chunks.push(buf);
+      return chunks.length ? chunks : [text];
+    };
+    const parts = splitNarrativeSentences(rawText);
     const savedSparks = safeReadJSON(STORAGE_KEYS.sparks, []);
     dom.activeBeatProse.replaceChildren();
     state.sentenceRanges = [];
@@ -1267,6 +1289,11 @@
   function jumpToBeat(index, autoplay) {
     if (!state.currentBook) return;
     const clamped = Math.max(0, Math.min(state.currentBook.beats.length - 1, index));
+    if (clamped > 0 && !requestBookAccess(state.currentBook)) {
+      const bs = document.getElementById("beat-select");
+      if (bs) bs.value = String(state.activeBeatIndex || 0);
+      return;
+    }
     const win = state.beatWindows[clamped];
     const ratio = state.totalEstimatedSeconds > 0 ? win.start / state.totalEstimatedSeconds : 0;
 
