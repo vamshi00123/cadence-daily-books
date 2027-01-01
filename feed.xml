@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/feed-style.xsl"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtd/podcast-1.0.dtd">
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
   <channel>
     <title>VK Summary</title>
     <link>https://vk-summery.vercel.app</link>
@@ -8,12 +8,12 @@
     <language>en-us</language>
     <itunes:author>VK</itunes:author>
     <item>
-      <title>The Mom Test — Rob Fitzpatrick</title>
-      <description>Picture this: you have just spent six months building the app of your dreams, and when you finally show it to your friends, they tell you it is brilliant. But when you launch it to the public, nobody buys it, and your startup quietly dies in the dark.</description>
-      <link>https://vk-summery.vercel.app/#2027-01-01-the-mom-test-rob-fitzpatrick</link>
-      <guid isPermaLink="false">2027-01-01-the-mom-test-rob-fitzpatrick</guid>
-      <pubDate>Fri, 01 Jan 2027 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2027-01-01-the-mom-test-rob-fitzpatrick.mp3" type="audio/mpeg" length="0" />
+      <title>Fooled by Randomness — Nassim Nicholas Taleb</title>
+      <description>Imagine a trader who makes millions year after year, hailed by the financial press as a certified market genius. Then, in a single afternoon, a random market shift wipes him out entirely, revealing that he was just a pigeon playing Russian roulette with his portfolio.</description>
+      <link>https://vk-summery.vercel.app/#2027-01-02-fooled-by-randomness-nassim-</link>
+      <guid isPermaLink="false">2027-01-02-fooled-by-randomness-nassim-</guid>
+      <pubDate>Sat, 02 Jan 2027 05:00:00 +0530</pubDate>
+      <enclosure url="https://vk-summery.vercel.app/assets/audio/2027-01-02-fooled-by-randomness-nassim-nich.mp3" type="audio/mpeg" length="0" />
     </item>
   </channel>
 </rss>
