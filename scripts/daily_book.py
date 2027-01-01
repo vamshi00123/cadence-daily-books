@@ -1,6 +1,6 @@
 """
 Daily automated book discovery, storytelling summary generation (Gemini API),
-local cover caching, and neural MP3 audio synthesis (Piper TTS + ffmpeg).
+local cover caching, and expressive neural MP3 audio synthesis (Edge TTS + Piper fallback + ffmpeg).
 
 Security:
 - Reads GEMINI_API_KEY strictly from environment or gitignored .env file.
@@ -10,6 +10,7 @@ Security:
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 import os
@@ -17,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -404,6 +406,144 @@ def build_spoken_script(book: dict[str, Any]) -> str:
     return "\n\n".join(p.strip() for p in parts if p and p.strip())
 
 
+def build_spoken_segments(book: dict[str, Any]) -> list[dict[str, Any]]:
+    """Structure spoken script into expressive sections with natural pauses and Key Spark contrast."""
+    main_voice = os.environ.get("EDGE_TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
+    spark_voice = os.environ.get("EDGE_TTS_SPARK_VOICE", "en-US-BrianMultilingualNeural").strip()
+    segments: list[dict[str, Any]] = []
+
+    def add_seg(text: str, *, voice: str = main_voice, rate: str = "+0%", pitch: str = "+0Hz", pause_ms: int = 450) -> None:
+        cleaned = " ".join(str(text or "").split()).strip()
+        if cleaned:
+            segments.append({
+                "text": cleaned,
+                "voice": voice,
+                "rate": rate,
+                "pitch": pitch,
+                "pause_ms": max(0, int(pause_ms)),
+            })
+
+    add_seg(
+        f"Welcome to VK Summary. Reviewed and narrated by VK. Today we are exploring {book['title']}, originally written by {book['author']}.",
+        pause_ms=650,
+    )
+    add_seg(book.get("authorShoutout", ""), pause_ms=550)
+    add_seg(book.get("hook", ""), pause_ms=650)
+    add_seg(f"Here is the central idea. {book.get('coreThesis', '')}", pause_ms=750)
+
+    for beat in book.get("beats", []):
+        add_seg(f"{beat['title']}. {beat['narrative']}", pause_ms=550)
+        add_seg(
+            f"Key spark: {beat['keyInsight']}",
+            voice=spark_voice,
+            rate="-6%",
+            pitch="-2Hz",
+            pause_ms=800,
+        )
+
+    add_seg("Here are practical habits you can test today.", pause_ms=450)
+    for item in book.get("learnAndApply", []):
+        add_seg(f"{item['action']}. {item['whyItWorks']}", pause_ms=550)
+
+    review = book.get("whatILearned") or {}
+    add_seg("Before we wrap up, here is my honest review and what I personally learned from this book.", rate="-3%", pause_ms=500)
+    if review.get("reviewVerdict"):
+        add_seg(review["reviewVerdict"], rate="-2%", pause_ms=550)
+    for lesson in review.get("personalLessons", []):
+        add_seg(lesson, pause_ms=450)
+
+    add_seg(
+        f"Remember, this is my review of the book by VK, an independent personal learning reflection, not a replacement for the original work. "
+        f"All credit belongs to {book['author']}. If these lessons helped you think sharper today, support the author by purchasing the full book using the direct link on this page.",
+        rate="-3%",
+        pause_ms=300,
+    )
+    return segments
+
+
+async def _synthesize_edge_segment(text: str, voice: str, rate: str, pitch: str, out_path: Path) -> None:
+    import edge_tts
+
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            comm = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
+            await comm.save(str(out_path))
+            if out_path.exists() and out_path.stat().st_size > 256:
+                return
+        except Exception as err:  # pragma: no cover - network retry
+            last_err = err
+            await asyncio.sleep(1.0 * (attempt + 1))
+    raise RuntimeError(f"edge-tts failed after retries: {last_err}")
+
+
+async def _synthesize_all_edge_segments(segments: list[dict[str, Any]], tmp_dir: Path) -> list[tuple[Path, int]]:
+    out_files: list[tuple[Path, int]] = []
+    for idx, seg in enumerate(segments):
+        seg_mp3 = tmp_dir / f"seg_{idx:03d}.mp3"
+        await _synthesize_edge_segment(seg["text"], seg["voice"], seg["rate"], seg["pitch"], seg_mp3)
+        out_files.append((seg_mp3, seg["pause_ms"]))
+    return out_files
+
+
+def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: Path) -> bool:
+    try:
+        import edge_tts  # noqa: F401
+    except ImportError:
+        print("edge-tts package not installed; falling back to Piper TTS.")
+        return False
+
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin or not segments:
+        return False
+
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        with tempfile.TemporaryDirectory(prefix="vk_edge_tts_") as tmp_str:
+            tmp_dir = Path(tmp_str)
+            part_tuples = asyncio.run(_synthesize_all_edge_segments(segments, tmp_dir))
+
+            cmd: list[str] = [ffmpeg_bin, "-y"]
+            filter_inputs: list[str] = []
+            stream_idx = 0
+
+            for idx, (mp3_part, pause_ms) in enumerate(part_tuples):
+                cmd.extend(["-i", str(mp3_part)])
+                filter_inputs.append(f"[{stream_idx}:a]")
+                stream_idx += 1
+                if pause_ms > 0 and idx < len(part_tuples) - 1:
+                    dur_sec = pause_ms / 1000.0
+                    cmd.extend(["-f", "lavfi", "-t", f"{dur_sec:.3f}", "-i", "anullsrc=r=24000:cl=mono"])
+                    filter_inputs.append(f"[{stream_idx}:a]")
+                    stream_idx += 1
+
+            concat_filter = "".join(filter_inputs) + f"concat=n={len(filter_inputs)}:v=0:a=1[raw];[raw]aresample=44100[out]"
+            cmd.extend([
+                "-filter_complex",
+                concat_filter,
+                "-map",
+                "[out]",
+                "-ac",
+                "1",
+                "-ar",
+                "44100",
+                "-b:a",
+                "96k",
+                str(out_mp3_path),
+            ])
+            subprocess.run(
+                cmd,
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=180,
+            )
+            return out_mp3_path.exists() and out_mp3_path.stat().st_size > 1024
+    except Exception as err:
+        print(f"Edge TTS synthesis failed ({err}); falling back to Piper TTS.")
+        return False
+
+
 def synthesize_mp3_with_piper(script_text: str, out_mp3_path: Path) -> bool:
     piper_bin = shutil.which("piper")
     model_path = os.environ.get("PIPER_MODEL_PATH", str(ROOT / "models" / "piper" / "en_US-lessac-medium.onnx"))
@@ -513,8 +653,9 @@ def main() -> int:
 
     mp3_rel = f"assets/audio/{today_str}-{slug[:32]}.mp3"
     mp3_abs = ROOT / mp3_rel
+    segments = build_spoken_segments(book_entry)
     script_text = build_spoken_script(book_entry)
-    if synthesize_mp3_with_piper(script_text, mp3_abs):
+    if synthesize_mp3_with_edge_tts(segments, mp3_abs) or synthesize_mp3_with_piper(script_text, mp3_abs):
         book_entry["audioUrl"] = mp3_rel
 
     books.insert(0, book_entry)

@@ -42,6 +42,8 @@ jobs:
       - name: Generate today's book summary and MP3 audio
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EDGE_TTS_VOICE: en-US-AndrewMultilingualNeural
+          EDGE_TTS_SPARK_VOICE: en-US-BrianMultilingualNeural
           PIPER_MODEL_PATH: models/piper/en_US-lessac-medium.onnx
           AMAZON_AFFILIATE_TAG: ${{ secrets.AMAZON_AFFILIATE_TAG }}
           BOOKSHOP_AFFILIATE_TAG: ${{ secrets.BOOKSHOP_AFFILIATE_TAG }}
