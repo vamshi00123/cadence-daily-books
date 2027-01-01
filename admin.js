@@ -533,7 +533,8 @@
 
   async function fetchAdminDashboard(user) {
     const token = await user.getIdToken(true);
-    const res = await fetch("/api/admin-data", {
+    const res = await fetch(`/api/admin-data?_t=${Date.now()}`, {
+      cache: "no-store",
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json();
@@ -543,6 +544,41 @@
     return data;
   }
 
+  function setRefreshButtonsLoading(isLoading) {
+    document.querySelectorAll("[data-admin-refresh]").forEach((btn) => {
+      if (isLoading) {
+        if (!btn.dataset.origText) btn.dataset.origText = btn.textContent;
+        btn.textContent = "↻ Refreshing...";
+        btn.disabled = true;
+      } else {
+        btn.textContent = btn.dataset.origText || "↻ Refresh Data";
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function updateSyncedTimestamp() {
+    const stampEl = el("admin-last-updated");
+    if (stampEl) {
+      stampEl.textContent = `Last updated: ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+    }
+  }
+
+  async function refreshAdminDataOnly() {
+    if (!auth?.currentUser) return;
+    setRefreshButtonsLoading(true);
+    try {
+      const data = await fetchAdminDashboard(auth.currentUser);
+      renderAllSections(data);
+      updateSyncedTimestamp();
+    } catch (err) {
+      const stampEl = el("admin-last-updated");
+      if (stampEl) stampEl.textContent = `Refresh failed: ${err.message || "Try again"}`;
+    } finally {
+      setRefreshButtonsLoading(false);
+    }
+  }
+
   async function onUserSignedIn(user) {
     showAuthStatus("");
     try {
@@ -550,10 +586,13 @@
       el("admin-auth-gate")?.classList.add("hidden");
       el("admin-dashboard")?.classList.remove("hidden");
       el("admin-signout-btn")?.classList.remove("hidden");
+      el("admin-topbar-refresh-btn")?.classList.remove("hidden");
       renderAllSections(data);
-      loadEmbeddedAudioLibrary();
+      updateSyncedTimestamp();
+      if (!adminState.books.length) loadEmbeddedAudioLibrary();
     } catch (err) {
       el("admin-dashboard")?.classList.add("hidden");
+      el("admin-topbar-refresh-btn")?.classList.add("hidden");
       el("admin-auth-gate")?.classList.remove("hidden");
       showAuthStatus(err.message || "Forbidden: this account is not ADMIN_EMAIL.");
     }
@@ -629,6 +668,7 @@
         } else {
           el("admin-dashboard")?.classList.add("hidden");
           el("admin-signout-btn")?.classList.add("hidden");
+          el("admin-topbar-refresh-btn")?.classList.add("hidden");
           el("admin-auth-gate")?.classList.remove("hidden");
         }
       });
@@ -660,8 +700,8 @@
         showAuthStatus("Signed out.", false);
       });
 
-      el("admin-refresh-btn")?.addEventListener("click", async () => {
-        if (auth?.currentUser) await onUserSignedIn(auth.currentUser);
+      document.querySelectorAll("[data-admin-refresh]").forEach((btn) => {
+        btn.addEventListener("click", refreshAdminDataOnly);
       });
     } catch (err) {
       showAuthStatus(err.message || "Could not initialize owner authentication.");
