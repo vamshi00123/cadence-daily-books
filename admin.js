@@ -500,10 +500,14 @@
     const voices = window.speechSynthesis.getVoices() || [];
     const enVoices = voices.filter((v) => /^en[-_]/i.test(v.lang || ""));
     const pool = enVoices.length ? enVoices : voices;
+    const femaleRe = /\b(?:ava|emma|aria|jenny|samantha|victoria|karen|zira|hazel|susan|heera|neerja|kate|serena|moira|tessa|fiona|female)\b|google us english$/i;
+    const nonFemalePool = pool.filter((v) => !femaleRe.test(v.name || ""));
+    const searchPool = nonFemalePool.length ? nonFemalePool : pool;
     return (
-      pool.find((v) => /andrew.*natural|brian.*natural|ava.*natural|emma.*natural|online \(natural\)/i.test(v.name || "")) ||
-      pool.find((v) => /natural|neural|google us english|google uk english|samantha|daniel/i.test(v.name || "")) ||
-      pool[0] ||
+      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|eric|steffan|ryan|roger)\b.*(?:natural|neural|online)/i.test(v.name || "")) ||
+      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|ryan|david|mark|george|daniel|alex|fred|male)\b|google uk english male/i.test(v.name || "")) ||
+      searchPool.find((v) => /natural|neural/i.test(v.name || "")) ||
+      searchPool[0] ||
       null
     );
   }
@@ -511,8 +515,8 @@
   function applyAdminVocalEQValues() {
     if (!adminState.eqLow || !adminState.eqMid || !adminState.eqCtx) return;
     const now = adminState.eqCtx.currentTime;
-    adminState.eqLow.gain.setValueAtTime(adminState.vocalWarmth ? 3.0 : 0, now);
-    adminState.eqMid.gain.setValueAtTime(adminState.vocalWarmth ? 2.0 : 0, now);
+    adminState.eqLow.gain.setValueAtTime(adminState.vocalWarmth ? 1.8 : 0, now);
+    adminState.eqMid.gain.setValueAtTime(adminState.vocalWarmth ? 2.2 : 0, now);
   }
 
   function setupAdminVocalEQ(audioEl) {
@@ -528,25 +532,30 @@
       const ctx = new AudioCtx();
       const source = ctx.createMediaElementSource(audioEl);
 
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 75;
+
       const lowShelf = ctx.createBiquadFilter();
       lowShelf.type = "lowshelf";
-      lowShelf.frequency.value = 175;
-      lowShelf.gain.value = adminState.vocalWarmth ? 3.0 : 0;
+      lowShelf.frequency.value = 160;
+      lowShelf.gain.value = adminState.vocalWarmth ? 1.8 : 0;
 
       const presence = ctx.createBiquadFilter();
       presence.type = "peaking";
-      presence.frequency.value = 3200;
+      presence.frequency.value = 3500;
       presence.Q.value = 1.1;
-      presence.gain.value = adminState.vocalWarmth ? 2.0 : 0;
+      presence.gain.value = adminState.vocalWarmth ? 2.2 : 0;
 
       const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -20;
-      comp.knee.value = 18;
-      comp.ratio.value = 3;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.22;
+      comp.threshold.value = -19;
+      comp.knee.value = 16;
+      comp.ratio.value = 2.8;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.18;
 
-      source.connect(lowShelf);
+      source.connect(highpass);
+      highpass.connect(lowShelf);
       lowShelf.connect(presence);
       presence.connect(comp);
       comp.connect(ctx.destination);
@@ -579,7 +588,7 @@
     const v = selectAdminNaturalVoice();
     if (v) utt.voice = v;
     utt.rate = adminState.speedList[adminState.speedIndex];
-    utt.pitch = 0.98;
+    utt.pitch = 0.94;
     utt.onend = () => {
       if (adminState.ttsSpeaking && adminState.ttsMode === "tts") {
         playAdminBookTts(book, beatIdx + 1);

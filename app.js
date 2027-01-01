@@ -1007,30 +1007,35 @@
       const ctx = new AudioCtx();
       const source = ctx.createMediaElementSource(dom.audioEl);
 
-      // Studio Podcast Vocal Warmth Chain (matches /admin owner player)
+      // Crystal-clear Studio Broadcast Vocal Polish (matches /admin owner player)
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 75;
+
       const warmthFilter = ctx.createBiquadFilter();
       warmthFilter.type = "lowshelf";
-      warmthFilter.frequency.value = 175;
-      warmthFilter.gain.value = 3.0;
+      warmthFilter.frequency.value = 160;
+      warmthFilter.gain.value = 1.8;
 
       const presenceFilter = ctx.createBiquadFilter();
       presenceFilter.type = "peaking";
-      presenceFilter.frequency.value = 3200;
+      presenceFilter.frequency.value = 3500;
       presenceFilter.Q.value = 1.1;
-      presenceFilter.gain.value = 2.0;
+      presenceFilter.gain.value = 2.2;
 
       const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -20;
-      compressor.knee.value = 18;
-      compressor.ratio.value = 3;
-      compressor.attack.value = 0.004;
-      compressor.release.value = 0.22;
+      compressor.threshold.value = -19;
+      compressor.knee.value = 16;
+      compressor.ratio.value = 2.8;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.18;
 
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 64;
       analyser.smoothingTimeConstant = 0.82;
 
-      source.connect(warmthFilter);
+      source.connect(highpass);
+      highpass.connect(warmthFilter);
       warmthFilter.connect(presenceFilter);
       presenceFilter.connect(compressor);
       compressor.connect(analyser);
@@ -1217,10 +1222,14 @@
     const voices = window.speechSynthesis.getVoices() || [];
     const enVoices = voices.filter((v) => /^en[-_]/i.test(v.lang || ""));
     const pool = enVoices.length ? enVoices : voices;
+    const femaleRe = /\b(?:ava|emma|aria|jenny|samantha|victoria|karen|zira|hazel|susan|heera|neerja|kate|serena|moira|tessa|fiona|female)\b|google us english$/i;
+    const nonFemalePool = pool.filter((v) => !femaleRe.test(v.name || ""));
+    const searchPool = nonFemalePool.length ? nonFemalePool : pool;
     return (
-      pool.find((v) => /andrew.*natural|brian.*natural|ava.*natural|emma.*natural|online \(natural\)/i.test(v.name || "")) ||
-      pool.find((v) => /natural|neural|google us english|google uk english|samantha|daniel/i.test(v.name || "")) ||
-      pool[0] ||
+      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|eric|steffan|ryan|roger)\b.*(?:natural|neural|online)/i.test(v.name || "")) ||
+      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|ryan|david|mark|george|daniel|alex|fred|male)\b|google uk english male/i.test(v.name || "")) ||
+      searchPool.find((v) => /natural|neural/i.test(v.name || "")) ||
+      searchPool[0] ||
       null
     );
   }
@@ -1250,7 +1259,7 @@
     const preferredVoice = selectNaturalEnglishVoice();
     if (preferredVoice) utterance.voice = preferredVoice;
     utterance.rate = SPEEDS[state.speedIndex];
-    utterance.pitch = 0.98;
+    utterance.pitch = 0.94;
 
     utterance.onend = () => {
       if (state.isPlaying && state.playbackMode === "speech") speakBeat(index + 1);

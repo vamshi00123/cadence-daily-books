@@ -407,9 +407,9 @@ def build_spoken_script(book: dict[str, Any]) -> str:
 
 
 def build_spoken_segments(book: dict[str, Any]) -> list[dict[str, Any]]:
-    """Structure spoken script into expressive sections with natural pauses and Key Spark contrast."""
+    """Structure spoken script into expressive sections with natural pauses and Key Spark gravity."""
     main_voice = os.environ.get("EDGE_TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
-    spark_voice = os.environ.get("EDGE_TTS_SPARK_VOICE", "en-US-BrianMultilingualNeural").strip()
+    spark_voice = os.environ.get("EDGE_TTS_SPARK_VOICE", main_voice).strip()
     segments: list[dict[str, Any]] = []
 
     def add_seg(text: str, *, voice: str = main_voice, rate: str = "+0%", pitch: str = "+0Hz", pause_ms: int = 450) -> None:
@@ -486,6 +486,16 @@ async def _synthesize_all_edge_segments(segments: list[dict[str, Any]], tmp_dir:
     return out_files
 
 
+STUDIO_MASTER_FILTER = (
+    "highpass=f=85,"
+    "equalizer=f=150:t=q:w=1.0:g=2.5,"
+    "equalizer=f=340:t=q:w=1.2:g=-2.0,"
+    "equalizer=f=3800:t=q:w=1.2:g=2.5,"
+    "acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120:makeup=2,"
+    "loudnorm=I=-16:TP=-1.5:LRA=9"
+)
+
+
 def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: Path) -> bool:
     try:
         import edge_tts  # noqa: F401
@@ -504,31 +514,42 @@ def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: P
             part_tuples = asyncio.run(_synthesize_all_edge_segments(segments, tmp_dir))
 
             cmd: list[str] = [ffmpeg_bin, "-y"]
-            filter_inputs: list[str] = []
+            filter_prep: list[str] = []
+            concat_refs: list[str] = []
             stream_idx = 0
 
             for idx, (mp3_part, pause_ms) in enumerate(part_tuples):
                 cmd.extend(["-i", str(mp3_part)])
-                filter_inputs.append(f"[{stream_idx}:a]")
+                label = f"s{idx}"
+                filter_prep.append(
+                    f"[{stream_idx}:a]aresample=48000,aformat=channel_layouts=mono,"
+                    f"afade=t=in:d=0.005,areverse,afade=t=in:d=0.005,areverse[{label}]"
+                )
+                concat_refs.append(f"[{label}]")
                 stream_idx += 1
                 if pause_ms > 0 and idx < len(part_tuples) - 1:
                     dur_sec = pause_ms / 1000.0
-                    cmd.extend(["-f", "lavfi", "-t", f"{dur_sec:.3f}", "-i", "anullsrc=r=24000:cl=mono"])
-                    filter_inputs.append(f"[{stream_idx}:a]")
+                    cmd.extend(["-f", "lavfi", "-t", f"{dur_sec:.3f}", "-i", "anullsrc=r=48000:cl=mono"])
+                    concat_refs.append(f"[{stream_idx}:a]")
                     stream_idx += 1
 
-            concat_filter = "".join(filter_inputs) + f"concat=n={len(filter_inputs)}:v=0:a=1[raw];[raw]aresample=44100[out]"
+            concat_filter = (
+                ";".join(filter_prep)
+                + ";"
+                + "".join(concat_refs)
+                + f"concat=n={len(concat_refs)}:v=0:a=1[raw];[raw]{STUDIO_MASTER_FILTER}[out]"
+            )
             cmd.extend([
                 "-filter_complex",
                 concat_filter,
                 "-map",
                 "[out]",
                 "-ac",
-                "1",
+                "2",
                 "-ar",
-                "44100",
+                "48000",
                 "-b:a",
-                "96k",
+                "192k",
                 str(out_mp3_path),
             ])
             subprocess.run(
@@ -536,7 +557,7 @@ def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: P
                 check=True,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
-                timeout=180,
+                timeout=240,
             )
             return out_mp3_path.exists() and out_mp3_path.stat().st_size > 1024
     except Exception as err:
@@ -568,18 +589,20 @@ def synthesize_mp3_with_piper(script_text: str, out_mp3_path: Path) -> bool:
                 "-y",
                 "-i",
                 str(temp_wav),
+                "-af",
+                STUDIO_MASTER_FILTER,
                 "-ac",
-                "1",
+                "2",
                 "-ar",
-                "24000",
+                "48000",
                 "-b:a",
-                "64k",
+                "192k",
                 str(out_mp3_path),
             ],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            timeout=120,
+            timeout=150,
         )
         return out_mp3_path.exists()
     finally:
