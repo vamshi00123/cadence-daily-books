@@ -11,8 +11,13 @@
     streakCount: "vk.summary.streakCount.v1",
     listenDates: "vk.summary.listenDates.v1",
     lastCheckInDate: "vk.summary.lastCheckInDate.v1",
-    lastReviewedBookId: "vk.summary.lastBookId.v1"
+    lastReviewedBookId: "vk.summary.lastBookId.v1",
+    activePlay: "vk.summary.activePlay.v1"
   };
+
+  const TAB_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+  const playbackChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("vk_summary_playback_sync") : null;
+  let lastProgressSaveSec = -1;
 
   const SPEEDS = [1.0, 1.25, 1.5, 1.75, 0.85];
   const THEMES = ["midnight", "dark", "paper"];
@@ -1225,10 +1230,84 @@
     window.speechSynthesis.speak(utterance);
   }
 
+  function savePlaybackProgressNow(explicitTimeSec = null) {
+    if (!state.currentBook) return;
+    const dur = getTotalAudioDuration();
+    const cur = explicitTimeSec !== null
+      ? Number(explicitTimeSec)
+      : state.playbackMode === "mp3"
+        ? (dom.audioEl.currentTime || 0)
+        : (state.speechElapsedSeconds || 0);
+    if (!Number.isFinite(cur) || cur < 0) return;
+    const progress = safeReadJSON(STORAGE_KEYS.progress, {});
+    progress[state.currentBook.id] = dur > 0 ? Math.min(dur, cur) : cur;
+    safeWriteJSON(STORAGE_KEYS.progress, progress);
+  }
+
+  function broadcastActiveTabPlay() {
+    if (!state.currentBook) return;
+    const payload = { type: "PLAYING", tabId: TAB_ID, bookId: state.currentBook.id, ts: Date.now() };
+    try { playbackChannel?.postMessage(payload); } catch { /* ignore */ }
+    safeWriteJSON(STORAGE_KEYS.activePlay, payload);
+  }
+
+  function syncProgressFromStorage() {
+    if (state.isPlaying || !state.currentBook || state.playbackMode !== "mp3") return;
+    const savedPos = Number(safeReadJSON(STORAGE_KEYS.progress, {})[state.currentBook.id] || 0);
+    const dur = getTotalAudioDuration();
+    if (!Number.isFinite(savedPos) || savedPos <= 0 || !Number.isFinite(dur) || dur <= 0) return;
+    const target = Math.min(dur, savedPos);
+    if (Math.abs((dom.audioEl.currentTime || 0) - target) > 1.5) {
+      try {
+        dom.audioEl.currentTime = Math.min(dur - 0.5, target);
+      } catch { /* ignore if not seekable */ }
+      updateTimeUI(target, dur);
+      const beatIdx = getActiveBeatForTime(target);
+      if (beatIdx !== state.activeBeatIndex) renderActiveBeat(beatIdx, false);
+      updateKaraokeSpotlight(getBeatProgressForSec(target));
+    }
+  }
+
+  if (playbackChannel) {
+    playbackChannel.addEventListener("message", (ev) => {
+      const msg = ev.data;
+      if (msg && msg.type === "PLAYING" && msg.tabId !== TAB_ID && state.isPlaying) {
+        pausePlayback();
+        showToast("Paused here — audio playing in another tab.");
+      }
+    });
+  }
+
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === STORAGE_KEYS.activePlay && ev.newValue) {
+      try {
+        const msg = JSON.parse(ev.newValue);
+        if (msg && msg.tabId !== TAB_ID && state.isPlaying) {
+          pausePlayback();
+          showToast("Paused here — audio playing in another tab.");
+        }
+      } catch { /* ignore */ }
+    } else if (ev.key === STORAGE_KEYS.progress && !state.isPlaying) {
+      syncProgressFromStorage();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      savePlaybackProgressNow();
+    } else if (document.visibilityState === "visible") {
+      syncProgressFromStorage();
+    }
+  });
+
+  window.addEventListener("pagehide", () => savePlaybackProgressNow());
+
   function startPlayback() {
     if (!state.currentBook) return;
     if (!requestBookAccess(state.currentBook)) return;
+    syncProgressFromStorage();
     state.isPlaying = true;
+    broadcastActiveTabPlay();
     updatePlayButtonIcons(true);
 
     if (state.playbackMode === "mp3") {
@@ -1248,6 +1327,7 @@
   }
 
   function pausePlayback() {
+    savePlaybackProgressNow();
     state.isPlaying = false;
     updatePlayButtonIcons(false);
     if (state.playbackMode === "mp3") {
@@ -2301,16 +2381,21 @@
 
       if (dur > 0 && cur / dur >= 0.85) autoMarkCompleted(state.currentBook.id);
 
-      if (Math.floor(cur) % 4 === 0) {
-        const progress = safeReadJSON(STORAGE_KEYS.progress, {});
-        progress[state.currentBook.id] = cur;
-        safeWriteJSON(STORAGE_KEYS.progress, progress);
-        updateMediaSessionState(state.isPlaying ? "playing" : "paused");
+      const wholeSec = Math.floor(cur);
+      if (wholeSec !== lastProgressSaveSec) {
+        lastProgressSaveSec = wholeSec;
+        savePlaybackProgressNow(cur);
+        if (wholeSec % 4 === 0) updateMediaSessionState(state.isPlaying ? "playing" : "paused");
       }
     });
 
+    dom.audioEl.addEventListener("seeked", () => savePlaybackProgressNow());
+
     dom.audioEl.addEventListener("ended", () => {
-      if (state.currentBook) autoMarkCompleted(state.currentBook.id);
+      if (state.currentBook) {
+        savePlaybackProgressNow(getTotalAudioDuration());
+        autoMarkCompleted(state.currentBook.id);
+      }
       pausePlayback();
       showToast("Finished today's edition!");
     });
@@ -2474,12 +2559,135 @@
   function syncEntitlementBadgeUI() {
     const ent = readEntitlementState();
     const badgeEl = document.getElementById("menu-tier-badge");
+    const unamePill = document.getElementById("menu-username-pill");
+    const profileBadge = document.getElementById("profile-plan-badge");
+    const profileMeta = document.getElementById("profile-plan-meta");
+    const profileInput = document.getElementById("profile-username-input");
+    const upgradeInput = document.getElementById("upgrade-username-input");
+    const profileUpgradeBtn = document.getElementById("profile-upgrade-btn");
+
+    const proActive = hasProEntitlement(ent);
     if (badgeEl) {
       if (ent.foundingBadge) badgeEl.textContent = "★ FOUNDING";
-      else if (hasProEntitlement(ent)) badgeEl.textContent = "PRO";
+      else if (proActive) badgeEl.textContent = "PRO";
       else badgeEl.textContent = "FREE";
     }
+    if (unamePill) {
+      unamePill.textContent = ent.username ? `@${ent.username}` : "Set Username";
+    }
+    if (profileInput && ent.username && !profileInput.value) profileInput.value = ent.username;
+    if (upgradeInput && ent.username && !upgradeInput.value) upgradeInput.value = ent.username;
+
+    if (profileBadge) {
+      if (ent.foundingBadge) {
+        profileBadge.textContent = `★ FOUNDING LISTENER${ent.foundingSpotNumber ? ` #${ent.foundingSpotNumber}` : ""}`;
+      } else if (proActive) {
+        profileBadge.textContent = `PRO · ${String(ent.tier || "active").toUpperCase()}`;
+      } else {
+        const used = Array.isArray(ent.unlockedBookIds) ? ent.unlockedBookIds.length : 0;
+        profileBadge.textContent = `FREE TIER · ${Math.min(used, 1)} / 1 BOOK USED`;
+      }
+    }
+    if (profileMeta) {
+      if (ent.foundingBadge) {
+        profileMeta.textContent = "Lifetime Pro active across all daily and past audio editions.";
+      } else if (proActive) {
+        profileMeta.textContent = ent.expiresAt
+          ? `Active until ${new Date(ent.expiresAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}.`
+          : "Pro membership active.";
+      } else {
+        profileMeta.textContent = "Includes today's 1 free edition. Upgrade anytime for past editions & archive.";
+      }
+    }
+    if (profileUpgradeBtn) {
+      profileUpgradeBtn.classList.toggle("hidden", Boolean(proActive));
+    }
   }
+
+  async function claimUsernameOnServer(rawName, statusEl = null) {
+    const clean = String(rawName || "").trim().replace(/^@+/, "");
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(clean)) {
+      const msg = "Username must be 3–20 characters (letters, numbers, or _).";
+      if (statusEl) {
+        statusEl.textContent = msg;
+        statusEl.style.color = "var(--danger, #e06c75)";
+      }
+      throw new Error(msg);
+    }
+
+    const ent = readEntitlementState();
+    const res = await fetch("/api/profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: ent.userId, username: clean }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      const msg = data.error || "This username is already taken. Please choose another.";
+      if (statusEl) {
+        statusEl.textContent = msg;
+        statusEl.style.color = "var(--danger, #e06c75)";
+      }
+      throw new Error(msg);
+    }
+
+    const updated = {
+      ...ent,
+      ...data.profile,
+      username: data.profile.username,
+      unlimitedAccess: Boolean(data.profile.isPro),
+    };
+    safeWriteJSON(ENTITLEMENT_KEY, updated);
+    const profileInput = document.getElementById("profile-username-input");
+    const upgradeInput = document.getElementById("upgrade-username-input");
+    if (profileInput) profileInput.value = data.profile.username;
+    if (upgradeInput) upgradeInput.value = data.profile.username;
+    syncEntitlementBadgeUI();
+
+    if (statusEl) {
+      statusEl.textContent = `Saved unique username @${data.profile.username}`;
+      statusEl.style.color = "var(--accent)";
+    }
+    return data.profile.username;
+  }
+
+  // Profile Modal Setup & Wiring
+  const profileDlg = document.getElementById("profile-dialog");
+  document.getElementById("open-profile-btn")?.addEventListener("click", () => {
+    syncEntitlementBadgeUI();
+    const msgEl = document.getElementById("profile-status-msg");
+    if (msgEl) msgEl.textContent = "";
+    if (profileDlg && typeof profileDlg.showModal === "function") {
+      profileDlg.showModal();
+      profileDlg.scrollTop = 0;
+    }
+  });
+  document.getElementById("profile-upgrade-btn")?.addEventListener("click", () => {
+    profileDlg?.close();
+    openUpgradeModal(state.currentBook);
+  });
+  document.getElementById("profile-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("profile-username-input");
+    const statusEl = document.getElementById("profile-status-msg");
+    const btn = document.getElementById("profile-save-btn");
+    if (btn) btn.disabled = true;
+    try {
+      await claimUsernameOnServer(input?.value || "", statusEl);
+    } catch { /* error shown in statusEl */ } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+  if (profileDlg && !("closedBy" in HTMLDialogElement.prototype)) {
+    const out = (ev) => {
+      const r = profileDlg.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    let downOut = false;
+    profileDlg.addEventListener("pointerdown", (ev) => { downOut = out(ev); });
+    profileDlg.addEventListener("pointerup", (ev) => { if (downOut && out(ev)) profileDlg.close(); });
+  }
+  profileDlg?.addEventListener("close", () => { profileDlg.returnValue = ""; });
 
   let pendingBlockedBookForPay = null;
 
@@ -2516,7 +2724,7 @@
   async function launchModalRazorpayCheckout(tierId, triggerBtn = null) {
     const errEl = document.getElementById("upgrade-error-msg");
     if (errEl) errEl.classList.add("hidden");
-    const ent = readEntitlementState();
+    let ent = readEntitlementState();
 
     if (triggerBtn) {
       triggerBtn.disabled = true;
@@ -2524,12 +2732,17 @@
     }
 
     try {
+      const uInput = document.getElementById("upgrade-username-input");
+      const rawName = uInput ? uInput.value.trim() : (ent.username || "");
+      const verifiedUsername = await claimUsernameOnServer(rawName);
+      ent = readEntitlementState();
+
       const [loaded, orderRes] = await Promise.all([
         loadRazorpaySdkForModal(),
         fetch("/api/create-order", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tierId, userId: ent.userId }),
+          body: JSON.stringify({ tierId, userId: ent.userId, username: verifiedUsername }),
         }),
       ]);
       if (!loaded) throw new Error("Could not load Razorpay Checkout.");
@@ -2551,7 +2764,7 @@
             const verifyRes = await fetch("/api/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ tierId, userId: ent.userId, ...resp }),
+              body: JSON.stringify({ tierId, userId: ent.userId, username: ent.username || verifiedUsername, ...resp }),
             });
             const verifyData = await verifyRes.json();
             if (!verifyRes.ok || !verifyData.ok) throw new Error(verifyData.error || "Payment verification failed.");
@@ -2631,6 +2844,7 @@
         const cur = readEntitlementState();
         safeWriteJSON(ENTITLEMENT_KEY, {
           ...cur,
+          username: data.username || cur.username || null,
           tier: data.tier || cur.tier,
           isPro: Boolean(data.isPro),
           unlimitedAccess: Boolean(data.isPro),
@@ -2686,6 +2900,7 @@
         if (!data?.ok) return;
         safeWriteJSON(ENTITLEMENT_KEY, {
           ...ent,
+          username: data.username || ent.username || null,
           tier: data.tier || ent.tier,
           status: data.status || ent.status,
           isPro: Boolean(data.isPro),

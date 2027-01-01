@@ -3021,3 +3021,139 @@ button.admin-mini-stat:hover {
   border-color: var(--accent);
   transform: translateY(-1px);
 }
+
+/* Profile Dialog, Unique Username Input & Podcast Pro Lock */
+#profile-dialog:modal,
+#podcast-upgrade-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+#profile-dialog::backdrop,
+#podcast-upgrade-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.profile-plan-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.profile-plan-title {
+  margin: 4px 0 4px;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.profile-plan-meta {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.profile-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-at-prefix {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.profile-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-help-text {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.upgrade-username-box {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.pricing-username-card {
+  max-width: 680px;
+  margin: 0 auto 1.6rem;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pricing-username-copy {
+  margin: 4px 0 10px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.podcast-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-left: 8px;
+}
+
+.podcast-locked-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .profile-input-row {
+    flex-wrap: wrap;
+  }
+  .profile-input-row .primary-btn,
+  .profile-input-row .ghost-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

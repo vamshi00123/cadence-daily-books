@@ -59,6 +59,7 @@ module.exports = async function handler(req, res) {
       payments.push({
         paymentId: p.paymentId || doc.id,
         userId: p.userId || "",
+        username: p.username || null,
         email: p.email || "—",
         amountInr,
         plan: p.plan || p.tier || "—",
@@ -88,6 +89,7 @@ module.exports = async function handler(req, res) {
 
       users.push({
         uid: u.uid || doc.id,
+        username: u.username || null,
         email: u.email || "Guest session",
         tier: u.tier || "free",
         status: u.status || "active",

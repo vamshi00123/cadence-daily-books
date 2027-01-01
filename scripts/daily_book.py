@@ -682,7 +682,7 @@ def generate_rss_feed(books: list[dict[str, Any]]) -> None:
 
     site_url = os.environ.get("SITE_URL", "https://vk-summery.vercel.app").rstrip("/")
     items_xml: list[str] = []
-    for b in books[:30]:
+    for b in books[:1]:
         title = sax.escape(f"{b.get('title', 'Book Review')} — {b.get('author', 'Unknown')}")
         desc = sax.escape(b.get("hook") or b.get("coreThesis") or "")
         guid = sax.escape(b.get("id", ""))

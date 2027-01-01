@@ -58,6 +58,27 @@ module.exports = async function handler(req, res) {
     const appUrl = getAppUrl();
     const { client: razorpay, keyId } = getRazorpayClient();
 
+    let username = "";
+    if (db) {
+      const userSnap = await db.collection("users").doc(uid).get();
+      if (userSnap.exists && userSnap.data()?.username) {
+        username = String(userSnap.data().username);
+      }
+    }
+    if (!username && typeof body.username === "string") {
+      const candidateName = body.username.trim().replace(/^@+/, "");
+      if (/^[a-zA-Z0-9_]{3,20}$/.test(candidateName)) {
+        username = candidateName;
+      }
+    }
+    if (!username) {
+      return res.status(400).json({
+        ok: false,
+        code: "USERNAME_REQUIRED",
+        error: "Please set your unique username before proceeding to payment.",
+      });
+    }
+
     // Stepped Founding Listener cap & bracket pricing (1-25: ₹1,999, 26-60: ₹2,499, 61-100: ₹2,999)
     if (tierId === "lifetime") {
       let remaining = FOUNDING_MAX_SPOTS;
@@ -93,6 +114,7 @@ module.exports = async function handler(req, res) {
         receipt,
         notes: {
           uid,
+          username,
           tierId: "lifetime",
           targetTier: plan.tier,
           foundingTierLabel: foundingInfo.tierLabel,
@@ -105,6 +127,7 @@ module.exports = async function handler(req, res) {
         await db.collection("orders").doc(order.id).set({
           orderId: order.id,
           uid,
+          username,
           tierId: "lifetime",
           targetTier: plan.tier,
           billingMode: "order",
@@ -144,6 +167,7 @@ module.exports = async function handler(req, res) {
           total_count: tierId === "weekly" ? 52 : 10,
           notes: {
             uid,
+            username,
             tierId,
             targetTier: plan.tier,
             expectedAmountPaise: String(plan.amountPaise),
@@ -155,6 +179,7 @@ module.exports = async function handler(req, res) {
           await db.collection("orders").doc(subscription.id).set({
             subscriptionId: subscription.id,
             uid,
+            username,
             tierId,
             targetTier: plan.tier,
             billingMode: "subscription",
@@ -189,6 +214,7 @@ module.exports = async function handler(req, res) {
       receipt,
       notes: {
         uid,
+        username,
         tierId,
         targetTier: plan.tier,
         expectedAmountPaise: String(plan.amountPaise),
@@ -201,6 +227,7 @@ module.exports = async function handler(req, res) {
       await db.collection("orders").doc(order.id).set({
         orderId: order.id,
         uid,
+        username,
         tierId,
         targetTier: plan.tier,
         billingMode: "order",

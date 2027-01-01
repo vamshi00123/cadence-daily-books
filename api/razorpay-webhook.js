@@ -74,6 +74,7 @@ const handler = async function (req, res) {
       let uid = notes.uid || "";
       let tierId = notes.tierId || "";
       let userEmail = paymentEntity?.email || notes.email || "";
+      let username = notes.username || "";
       const lookupId = subEntity?.id || paymentEntity?.order_id || orderEntity?.id || "";
 
       const orderRef = lookupId ? db.collection("orders").doc(lookupId) : null;
@@ -92,6 +93,7 @@ const handler = async function (req, res) {
         uid = od.uid || uid;
         tierId = od.tierId || tierId;
         userEmail = userEmail || od.email || "";
+        username = od.username || username;
       }
 
       const isLifetimeCapture = tierId === "lifetime" && (eventType === "payment.captured" || eventType === "order.paid");
@@ -170,6 +172,7 @@ const handler = async function (req, res) {
           {
             uid,
             ...(userEmail ? { email: userEmail } : {}),
+            ...(username ? { username, usernameLower: username.toLowerCase() } : {}),
             tier: "founding_lifetime",
             status: "active",
             isPro: true,
@@ -198,6 +201,7 @@ const handler = async function (req, res) {
           {
             uid,
             ...(userEmail ? { email: userEmail } : {}),
+            ...(username ? { username, usernameLower: username.toLowerCase() } : {}),
             tier: tierId,
             status: "active",
             isPro: true,
@@ -242,6 +246,7 @@ const handler = async function (req, res) {
           {
             paymentId: String(paymentEntity.id),
             userId: uid,
+            ...(username ? { username } : {}),
             email: userEmail || paymentEntity.email || null,
             amountPaise,
             amountInr: Math.round(amountPaise / 100),

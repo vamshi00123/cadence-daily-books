@@ -82,6 +82,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         userId: uid,
+        username: data.username || null,
         tier: data.tier || "free",
         status: data.status || "active",
         isPro: pro,
@@ -182,6 +183,7 @@ module.exports = async function handler(req, res) {
       return {
         allowed: true,
         limitReached: false,
+        username: existing.username || null,
         isPro: pro,
         tier: existing.tier || "free",
         allowedBookIds: nextIds,

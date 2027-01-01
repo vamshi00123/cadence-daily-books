@@ -13,6 +13,8 @@ rules_version = '2';
 //      - uid: string (optional on client create; if present must match {uid})
 //      - email: string (optional, valid email, <= 254 chars, matches auth token email if present)
 //      - displayName: string (optional, 1..100 chars)
+//      - username: string (optional, 3..20 chars, matches ^[a-zA-Z0-9_]{3,20}$)
+//      - usernameLower: string (optional, 3..20 chars, matches ^[a-z0-9_]{3,20}$; equals username.lower() if username is present)
 //      - tier: string (required, enum: 'free' | 'weekly' | 'annual' | 'founding_lifetime'; client create must be 'free')
 //      - status: string (required, enum: 'active' | 'inactive' | 'cancelled'; client create must be 'active')
 //      - isPro: bool (optional on client create; if present must be false; server-managed via Admin SDK)
@@ -63,6 +65,12 @@ rules_version = '2';
 //    Document ID: {orderId} (Razorpay order ID)
 //    Fields: uid, tier, amount, currency, status, createdAt (Admin SDK only)
 //    Access: Strictly server-only (no client read or write).
+//
+// 6. Collection: usernames
+//    Document ID: {usernameLower} (lowercase unique handle matching ^[a-z0-9_]{3,20}$)
+//    Fields: uid (string), username (string), updatedAt (timestamp) (Admin SDK only)
+//    Access: Strictly server-only (no client read or write; atomic uniqueness claims
+//      are handled exclusively in /api/profile via Firebase Admin SDK).
 //
 // ===============================================================
 
@@ -152,6 +160,8 @@ service cloud.firestore {
         'uid',
         'email',
         'displayName',
+        'username',
+        'usernameLower',
         'tier',
         'status',
         'isPro',
@@ -184,6 +194,19 @@ service cloud.firestore {
           data.displayName is string &&
           data.displayName.size() >= 1 &&
           data.displayName.size() <= 100
+        )) &&
+        (!('username' in data) || (
+          data.username is string &&
+          data.username.size() >= 3 &&
+          data.username.size() <= 20 &&
+          data.username.matches("^[a-zA-Z0-9_]{3,20}$")
+        )) &&
+        (!('usernameLower' in data) || (
+          data.usernameLower is string &&
+          data.usernameLower.size() >= 3 &&
+          data.usernameLower.size() <= 20 &&
+          data.usernameLower.matches("^[a-z0-9_]{3,20}$") &&
+          (!('username' in data) || data.usernameLower == data.username.lower())
         )) &&
         data.tier is string &&
         data.tier == 'free' &&
@@ -241,6 +264,11 @@ service cloud.firestore {
 
     // Razorpay order records (strictly server-only)
     match /orders/{orderId} {
+      allow read, write: if false;
+    }
+
+    // Unique username lock registry (strictly server-only; atomic claims via Admin SDK in /api/profile)
+    match /usernames/{usernameLower} {
       allow read, write: if false;
     }
 

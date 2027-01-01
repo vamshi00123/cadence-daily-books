@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#12100c">
-  <title>VK Summary — Podcast &amp; Daily RSS Feed</title>
+  <title>VK Summary — Podcast &amp; Audio Editions</title>
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="alternate" type="application/rss+xml" title="VK Summary Podcast RSS" href="feed.xml">
-  <link rel="stylesheet" href="styles.css?v=20261227-2">
+  <link rel="stylesheet" href="styles.css?v=20270101-1">
 </head>
 <body>
   <div class="analog-grain-layer" aria-hidden="true"></div>
@@ -25,17 +25,93 @@
       </a>
       <nav class="top-actions" aria-label="Podcast navigation">
         <a href="./" class="quiet-nav-btn">← Today's Edition</a>
+        <a href="pricing.html" class="quiet-nav-btn">Membership</a>
       </nav>
     </div>
   </header>
 
   <main class="container legal-container">
     <section aria-label="All podcast episodes">
-      <h1 class="book-title" style="margin-bottom: 1.25rem;">Latest Audio Editions</h1>
+      <span class="eyebrow mono" id="podcast-tier-banner">FREE TIER · TODAY'S 1 AUDIO EDITION UNLOCKED</span>
+      <h1 class="book-title" style="margin: 6px 0 8px;">Latest Audio Editions</h1>
+      <p class="section-muted-copy">
+        Free listeners can stream today's edition. Previous audio sessions require Pro or Founding Listener membership.
+      </p>
       <div id="podcast-episodes-list" class="stack-list"></div>
     </section>
   </main>
 
-  <script src="podcast.js?v=20261227-2" defer></script>
+  <!-- Pro Upgrade Modal for Previous Podcast Editions -->
+  <dialog id="podcast-upgrade-dialog" class="modal-dialog upgrade-dialog" closedby="any" aria-labelledby="podcast-upgrade-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono" style="color: var(--accent);">PRO EDITION LOCKED</span>
+        <h2 id="podcast-upgrade-title">Unlock Previous Audio Sessions</h2>
+      </div>
+      <button type="button" class="icon-only-btn" data-close-podcast-dialog aria-label="Close upgrade modal" autofocus>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <p class="upgrade-modal-copy">
+      Free access includes 1 book edition (today's edition). Unlock <strong id="podcast-locked-book-title">previous sessions</strong> and the full audio archive:
+    </p>
+
+    <p id="podcast-upgrade-error" class="mono hidden" style="color: var(--danger); font-size: 0.78rem; margin: 0 0 10px;"></p>
+
+    <div class="upgrade-username-box">
+      <label class="mono profile-label" for="podcast-username-input">Your Unique Username (linked to your Pro access)</label>
+      <div class="profile-input-row">
+        <span class="profile-at-prefix mono" aria-hidden="true">@</span>
+        <input
+          type="text"
+          id="podcast-username-input"
+          class="admin-input profile-input"
+          minlength="3"
+          maxlength="20"
+          pattern="[A-Za-z0-9_]{3,20}"
+          placeholder="choose_unique_username"
+          autocomplete="username"
+        >
+      </div>
+    </div>
+
+    <div class="upgrade-options-stack">
+      <button type="button" data-podcast-tier="annual" class="upgrade-option upgrade-option-featured" style="text-align: left; cursor: pointer;">
+        <div>
+          <div class="upgrade-option-head">
+            <strong>Annual Pro</strong>
+            <span class="best-value-pill mono" style="position: static;">Best Value · Save 71%</span>
+          </div>
+          <span class="upgrade-option-sub">₹125/mo · All 7 days + full past archive</span>
+        </div>
+        <span class="mono upgrade-option-price">₹1,499/yr</span>
+      </button>
+
+      <div class="upgrade-option-pair">
+        <button type="button" data-podcast-tier="weekly" class="upgrade-option" style="text-align: left; cursor: pointer;">
+          <span class="eyebrow mono">Mon–Fri · This Week Only</span>
+          <strong>Weekly Pass</strong>
+          <span class="upgrade-option-sub">Books expire weekly · No Sat/Sun</span>
+          <span class="mono upgrade-option-price">₹100/wk</span>
+        </button>
+        <button type="button" data-podcast-tier="lifetime" class="upgrade-option" style="text-align: left; cursor: pointer;">
+          <span class="eyebrow mono" id="podcast-spots-badge">Spots 1–25 · 100/100 Left</span>
+          <strong>Founding Lifetime</strong>
+          <span class="upgrade-option-sub">Pay once · Lifetime access</span>
+          <span class="mono upgrade-option-price" id="podcast-lifetime-price">₹1,999</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="upgrade-modal-foot">
+      <span class="mono">Secured by Razorpay · UPI &amp; Cards · Instant Unlock</span>
+      <a href="pricing.html" class="text-link-btn">Compare all 4 tiers →</a>
+    </div>
+  </dialog>
+
+  <script src="podcast.js?v=20270101-1" defer></script>
 </body>
 </html>

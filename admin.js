@@ -307,7 +307,7 @@
       if (filterVal === "lifetime" && !plan.includes("lifetime") && !plan.includes("founding")) return false;
       if (filterVal === "captured" && status !== "captured" && status !== "charged") return false;
       if (searchQ) {
-        const hay = `${p.email || ""} ${p.paymentId || ""} ${p.plan || ""} ${p.userId || ""}`.toLowerCase();
+        const hay = `${p.username || ""} ${p.email || ""} ${p.paymentId || ""} ${p.plan || ""} ${p.userId || ""}`.toLowerCase();
         if (!hay.includes(searchQ)) return false;
       }
       return true;
@@ -354,7 +354,10 @@
         (p) => `
       <tr>
         <td class="mono">${escapeHtml(formatDate(p.timestamp))}</td>
-        <td>${escapeHtml(p.email || "—")}</td>
+        <td>
+          <div>${escapeHtml(p.username ? `@${p.username}` : p.email || "—")}</div>
+          ${p.username && p.email && p.email !== "—" ? `<div class="mono admin-kpi-sub">${escapeHtml(p.email)}</div>` : ""}
+        </td>
         <td class="mono">${escapeHtml(p.plan || "—")}</td>
         <td class="mono">${escapeHtml(formatInr(p.amountInr))}</td>
         <td><span class="admin-badge is-pro">${escapeHtml(p.status || "captured")}</span></td>
@@ -386,7 +389,7 @@
       if (filterVal === "founding" && !u.foundingBadge) return false;
       if (filterVal === "expired" && !isExpired) return false;
       if (searchQ) {
-        const hay = `${u.email || ""} ${u.uid || ""} ${u.tier || ""}`.toLowerCase();
+        const hay = `${u.username || ""} ${u.email || ""} ${u.uid || ""} ${u.tier || ""}`.toLowerCase();
         if (!hay.includes(searchQ)) return false;
       }
       return true;
@@ -432,11 +435,13 @@
       .map((u) => {
         const spotSuffix = u.foundingBadge && u.foundingSpotNumber ? ` · Spot #${u.foundingSpotNumber}` : "";
         const badgeCls = u.isPro ? "is-pro" : "is-free";
+        const primaryIdentity = u.username ? `@${u.username}` : (u.email || "Guest session");
+        const secondaryIdentity = u.username && u.email && u.email !== "Guest session" ? `${u.email} · ${u.uid || ""}` : (u.uid || "");
         return `
       <tr>
         <td>
-          <div>${escapeHtml(u.email || "Guest session")}</div>
-          <div class="mono admin-kpi-sub">${escapeHtml(u.uid || "")}</div>
+          <div>${escapeHtml(primaryIdentity)}</div>
+          <div class="mono admin-kpi-sub">${escapeHtml(secondaryIdentity)}</div>
         </td>
         <td><span class="admin-badge ${badgeCls}">${escapeHtml(`${u.tier || "free"}${spotSuffix}`)}</span></td>
         <td>${escapeHtml(u.status || "active")}</td>

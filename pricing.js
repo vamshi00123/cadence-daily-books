@@ -21,6 +21,7 @@
     } catch { /* ignore */ }
     const created = {
       userId: `vk_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`,
+      username: null,
       tier: "free",
       status: "active",
       unlimitedAccess: false,
@@ -154,19 +155,81 @@
     });
   }
 
+  async function claimPricingUsername(rawName) {
+    const clean = String(rawName || "").trim().replace(/^@+/, "");
+    const statusEl = document.getElementById("pricing-username-status");
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(clean)) {
+      const msg = "Username must be 3–20 characters (letters, numbers, underscores only).";
+      if (statusEl) {
+        statusEl.textContent = msg;
+        statusEl.style.color = "var(--danger, #e06c75)";
+      }
+      throw new Error(msg);
+    }
+
+    const ent = readEntitlement();
+    const res = await fetch("/api/profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: ent.userId, username: clean }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      const msg = data.error || "This username is already taken. Please choose another.";
+      if (statusEl) {
+        statusEl.textContent = msg;
+        statusEl.style.color = "var(--danger, #e06c75)";
+      }
+      throw new Error(msg);
+    }
+
+    const updated = { ...ent, ...data.profile, username: data.profile.username };
+    writeEntitlement(updated);
+    const input = document.getElementById("pricing-username-input");
+    if (input) input.value = data.profile.username;
+    if (statusEl) {
+      statusEl.textContent = `Reserved @${data.profile.username}`;
+      statusEl.style.color = "var(--accent)";
+    }
+    return data.profile.username;
+  }
+
+  function syncPricingStatusPill() {
+    const ent = readEntitlement();
+    const pill = document.getElementById("pricing-plan-status-pill");
+    const input = document.getElementById("pricing-username-input");
+    if (input && ent.username && !input.value) input.value = ent.username;
+    if (!pill) return;
+    const isProActive =
+      (ent.tier === "founding_lifetime" && ent.status === "active") ||
+      ((ent.tier === "annual" || ent.tier === "weekly") && ent.status === "active" && (!ent.expiresAt || Date.parse(ent.expiresAt) > Date.now())) ||
+      Boolean(ent.unlimitedAccess);
+    const label = ent.foundingBadge
+      ? `FOUNDING LISTENER${ent.foundingSpotNumber ? ` #${ent.foundingSpotNumber}` : ""}`
+      : isProActive
+        ? `PRO (${String(ent.tier || "active").toUpperCase()})`
+        : "FREE TIER";
+    pill.textContent = `ACCOUNT STATUS · ${label}${ent.username ? ` · @${ent.username}` : ""}`;
+  }
+
   async function startCheckout(tierId) {
     clearAlerts();
     setTierLoading(tierId, true);
-    const ent = readEntitlement();
+    let ent = readEntitlement();
 
     try {
+      const inputEl = document.getElementById("pricing-username-input");
+      const rawInput = inputEl ? inputEl.value.trim() : (ent.username || "");
+      const verifiedUsername = await claimPricingUsername(rawInput);
+      ent = readEntitlement();
+
       const loaded = await loadRazorpaySdk();
       if (!loaded) throw new Error("Unable to load Razorpay Checkout. Please check your connection and retry.");
 
       const orderRes = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tierId, userId: ent.userId }),
+        body: JSON.stringify({ tierId, userId: ent.userId, username: verifiedUsername }),
       });
       const orderData = await orderRes.json();
       if (!orderRes.ok || !orderData.ok) {
@@ -192,7 +255,7 @@
             const verifyRes = await fetch("/api/verify-payment", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ tierId, userId: ent.userId, ...resp }),
+              body: JSON.stringify({ tierId, userId: ent.userId, username: ent.username || "", ...resp }),
             });
             const verifyData = await verifyRes.json();
             if (!verifyRes.ok || !verifyData.ok) throw new Error(verifyData.error || "Verification failed.");
@@ -204,6 +267,7 @@
               status: "active",
             };
             writeEntitlement(updated);
+            syncPricingStatusPill();
             if (typeof verifyData.remainingSpots === "number") {
               runtimeConfig.foundingListener.remainingSpots = verifyData.remainingSpots;
               renderScarcity();
@@ -243,6 +307,26 @@
     try { savedTheme = JSON.parse(localStorage.getItem(THEME_KEY) || '"midnight"'); } catch { /* ignore */ }
     applyTheme(savedTheme);
     renderFoundingBadge();
+    syncPricingStatusPill();
+
+    document.getElementById("pricing-username-save-btn")?.addEventListener("click", async () => {
+      const val = document.getElementById("pricing-username-input")?.value || "";
+      try {
+        await claimPricingUsername(val);
+        syncPricingStatusPill();
+      } catch { /* status already updated */ }
+    });
+
+    const curEnt = readEntitlement();
+    fetch(`/api/profile?userId=${encodeURIComponent(curEnt.userId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((pData) => {
+        if (!pData?.ok || !pData.profile) return;
+        writeEntitlement({ ...curEnt, ...pData.profile, unlimitedAccess: Boolean(pData.profile.isPro) });
+        renderFoundingBadge();
+        syncPricingStatusPill();
+      })
+      .catch(() => {});
 
     document.getElementById("pricing-theme-btn")?.addEventListener("click", () => {
       let cur = "midnight";

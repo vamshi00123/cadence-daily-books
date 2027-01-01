@@ -23,7 +23,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261231-2">
+  <link rel="stylesheet" href="styles.css?v=20270101-1">
 </head>
 <body class="state-aura">
   <!-- Analog Journal Grain Overlay (aged by recall streak in Midnight Paper) -->
@@ -56,6 +56,10 @@
           </button>
 
           <div class="quiet-menu-dropdown hidden" id="quiet-menu-dropdown" role="menu">
+            <button type="button" class="menu-item-btn" id="open-profile-btn" role="menuitem">
+              <span>Profile</span>
+              <span class="mono menu-tier-pill" id="menu-username-pill">Set Username</span>
+            </button>
             <button type="button" class="menu-item-btn" id="open-archive-btn" role="menuitem">
               <span>Mind Palace &amp; Archive</span>
             </button>
@@ -525,6 +529,51 @@
     </div>
   </dialog>
 
+  <!-- Profile & Unique Username Modal -->
+  <dialog id="profile-dialog" class="modal-dialog" closedby="any" aria-labelledby="profile-dialog-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow mono">YOUR ACCOUNT · PROFILE</span>
+        <h2 id="profile-dialog-title">Listener Profile</h2>
+      </div>
+      <button type="button" class="icon-only-btn" data-close-dialog="profile-dialog" aria-label="Close profile dialog" autofocus>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="profile-plan-card">
+      <div>
+        <span class="eyebrow mono">CURRENT VERSION</span>
+        <div class="profile-plan-title" id="profile-plan-badge">FREE TIER · 1 BOOK</div>
+        <p class="profile-plan-meta" id="profile-plan-meta">Includes today's 1 free edition. Upgrade anytime for past editions &amp; archive.</p>
+      </div>
+      <button type="button" class="ghost-btn" id="profile-upgrade-btn">Upgrade to Pro</button>
+    </div>
+
+    <form id="profile-form" class="profile-form" novalidate>
+      <label class="mono profile-label" for="profile-username-input">Unique Username (required for checkout)</label>
+      <div class="profile-input-row">
+        <span class="profile-at-prefix mono" aria-hidden="true">@</span>
+        <input
+          type="text"
+          id="profile-username-input"
+          class="admin-input profile-input"
+          minlength="3"
+          maxlength="20"
+          pattern="[A-Za-z0-9_]{3,20}"
+          placeholder="your_username"
+          autocomplete="username"
+          required
+        >
+        <button type="submit" class="primary-btn" id="profile-save-btn">Save</button>
+      </div>
+      <p class="profile-help-text">3–20 characters (letters, numbers, underscore). Strictly unique—two people cannot share a username.</p>
+      <p class="mono status-msg" id="profile-status-msg" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+
   <!-- Reusable Editorial Entitlement Gate / Upgrade Modal (Triggered on 2nd book) -->
   <dialog id="upgrade-dialog" class="modal-dialog upgrade-dialog" aria-labelledby="upgrade-dialog-title">
     <div class="modal-header">
@@ -545,6 +594,23 @@
     </p>
 
     <p id="upgrade-error-msg" class="mono hidden" style="color: var(--danger); font-size: 0.78rem; margin: 0 0 10px;"></p>
+
+    <div class="upgrade-username-box">
+      <label class="mono profile-label" for="upgrade-username-input">Your Unique Username (linked to your Pro access)</label>
+      <div class="profile-input-row">
+        <span class="profile-at-prefix mono" aria-hidden="true">@</span>
+        <input
+          type="text"
+          id="upgrade-username-input"
+          class="admin-input profile-input"
+          minlength="3"
+          maxlength="20"
+          pattern="[A-Za-z0-9_]{3,20}"
+          placeholder="choose_unique_username"
+          autocomplete="username"
+        >
+      </div>
+    </div>
 
     <div class="upgrade-options-stack">
       <button type="button" data-upgrade-tier="annual" class="upgrade-option upgrade-option-featured" style="text-align: left; cursor: pointer;">
@@ -582,6 +648,6 @@
 
   <div id="toast-live" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261231-5" defer></script>
+  <script src="app.js?v=20270101-1" defer></script>
 </body>
 </html>

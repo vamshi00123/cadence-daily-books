@@ -7,7 +7,7 @@
   <title>VK Summary — Pricing &amp; Founding Listener Membership</title>
   <meta name="description" content="Unlock every daily audio book summary, Studio Soundscapes, Recall decks, and Spark cards on VK Summary.">
   <link rel="icon" type="image/png" href="assets/icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261229-6">
+  <link rel="stylesheet" href="styles.css?v=20270101-1">
 </head>
 <body>
   <div class="analog-grain-layer" aria-hidden="true"></div>
@@ -54,6 +54,29 @@
       <span id="pricing-error-text"></span>
       <button type="button" class="mini-action-btn" id="pricing-retry-btn">Retry Checkout</button>
     </div>
+
+    <!-- Unique Username & Account Status Card -->
+    <section class="pricing-username-card" aria-label="Account username setup">
+      <div class="pricing-username-meta">
+        <span class="eyebrow mono" id="pricing-plan-status-pill">ACCOUNT STATUS · FREE TIER</span>
+        <p class="pricing-username-copy">Pick a unique username so your membership, profile, and Razorpay receipt match 1:1.</p>
+      </div>
+      <div class="profile-input-row">
+        <span class="profile-at-prefix mono" aria-hidden="true">@</span>
+        <input
+          type="text"
+          id="pricing-username-input"
+          class="admin-input profile-input"
+          minlength="3"
+          maxlength="20"
+          pattern="[A-Za-z0-9_]{3,20}"
+          placeholder="choose_unique_username"
+          autocomplete="username"
+        >
+        <button type="button" class="ghost-btn" id="pricing-username-save-btn">Check &amp; Save</button>
+      </div>
+      <p class="mono status-msg" id="pricing-username-status" role="status" aria-live="polite" style="margin: 6px 0 0;"></p>
+    </section>
 
     <!-- 4 Conversion-Optimized Tier Cards -->
     <section class="pricing-grid" aria-label="Membership tiers">
@@ -262,6 +285,6 @@
     </footer>
   </main>
 
-  <script src="pricing.js?v=20261229-6" defer></script>
+  <script src="pricing.js?v=20270101-1" defer></script>
 </body>
 </html>

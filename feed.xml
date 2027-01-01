@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/feed-style.xsl"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtd/podcast-1.0.dtd">
   <channel>
     <title>VK Summary</title>
     <link>https://vk-summery.vercel.app</link>
@@ -14,107 +14,6 @@
       <guid isPermaLink="false">2027-01-01-the-mom-test-rob-fitzpatrick</guid>
       <pubDate>Fri, 01 Jan 2027 05:00:00 +0530</pubDate>
       <enclosure url="https://vk-summery.vercel.app/assets/audio/2027-01-01-the-mom-test-rob-fitzpatrick.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>Atomic Habits — James Clear</title>
-      <description>On a crisp autumn afternoon in high school, a baseball bat slipped from a teammate's hands, striking James Clear directly between the eyes and crushing his facial bones. That catastrophic injury forced him into an arduous recovery where surviving, and eventually thriving, depended entirely on mundane daily micro-actions rather than grand heroics.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-31-atomic-habits-james-clear</link>
-      <guid isPermaLink="false">2026-12-31-atomic-habits-james-clear</guid>
-      <pubDate>Thu, 31 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-31-atomic-habits-james-clear.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>Shoe Dog — Phil Knight</title>
-      <description>Picture a twenty-four-year-old kid sitting in a hotel room in Tokyo, staring at a pair of Japanese running shoes and realizing he has no money, no inventory, and no business plan. That wild, terrified moment in 1962 was the accidental birth of what would become Nike.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-30-shoe-dog-phil-knight</link>
-      <guid isPermaLink="false">2026-12-30-shoe-dog-phil-knight</guid>
-      <pubDate>Wed, 30 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-30-shoe-dog-phil-knight.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>The Intelligent Investor — Benjamin Graham</title>
-      <description>Imagine standing in a crowded marketplace where a manic-depressive man screams a different price for your business every single morning, regardless of how many widgets you actually sold. This is the world of Mr. Market, and your survival depends entirely on whether you can ignore his shouts or use them to your advantage.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-29-the-intelligent-investor-ben</link>
-      <guid isPermaLink="false">2026-12-29-the-intelligent-investor-ben</guid>
-      <pubDate>Tue, 29 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-29-the-intelligent-investor-benjami.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>The Lean Startup — Eric Ries</title>
-      <description>Imagine spending two agonizing years locked in a basement perfecting a masterpiece product, only to launch it to absolute silence. That is the devastating trap of the traditional business plan, and it is the exact nightmare Eric Ries set out to destroy.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-28-the-lean-startup-eric-ries</link>
-      <guid isPermaLink="false">2026-12-28-the-lean-startup-eric-ries</guid>
-      <pubDate>Mon, 28 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-28-the-lean-startup-eric-ries.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>Influence — Robert B. Cialdini</title>
-      <description>Imagine standing on a crowded city sidewalk, watching a stranger collapse in broad daylight, yet nobody steps forward to help—not out of cruelty, but because everyone is watching everyone else do nothing. We like to believe our choices are guided by rational, independent thought, but our brains are wired with invisible tripwires that trigger compliance long before logic ever enters the room.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-27-influence-robert-b-cialdini</link>
-      <guid isPermaLink="false">2026-12-27-influence-robert-b-cialdini</guid>
-      <pubDate>Sun, 27 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-27-influence-robert-b-cialdini.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>The Almanack of Naval Ravikant — Eric Jorgenson</title>
-      <description>Imagine possessing the roadmap to immense wealth and inner peace without ever having to grind away at a miserable job or chase empty status symbols. That is the paradoxical promise left behind by Silicon Valley philosopher-king Naval Ravikant.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-26-the-almanack-of-naval-ravika</link>
-      <guid isPermaLink="false">2026-12-26-the-almanack-of-naval-ravika</guid>
-      <pubDate>Sat, 26 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-26-the-almanack-of-naval-ravikant-e.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>Good Strategy Bad Strategy — Richard Rumelt</title>
-      <description>Imagine watching a boardroom executive stand before a slideshow of vague aspirations, promising to maximize stakeholder value while the company quietly bleeds cash. That hollow theater is what Richard Rumelt calls bad strategy, and it is the invisible killer of modern enterprise.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-25-good-strategy-bad-strategy-r</link>
-      <guid isPermaLink="false">2026-12-25-good-strategy-bad-strategy-r</guid>
-      <pubDate>Fri, 25 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-25-good-strategy-bad-strategy-richa.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>Thinking, Fast and Slow — Daniel Kahneman</title>
-      <description>Have you ever made a snap judgment that felt completely right in the moment, only to realize later it was a total disaster? We like to think we are the captains of our own minds, but hidden forces are constantly pulling the steering wheel behind our backs.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-24-thinking-fast-and-slow-danie</link>
-      <guid isPermaLink="false">2026-12-24-thinking-fast-and-slow-danie</guid>
-      <pubDate>Thu, 24 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-24-thinking-fast-and-slow-daniel-ka.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>The Hard Thing About Hard Things — Ben Horowitz</title>
-      <description>Every management handbook tells you how to set great goals, but almost none tell you what to do when your company is three weeks away from running out of cash. In those terrifying moments, there are no silver bullets, no inspirational slogans, and no easy exits—just you, sitting alone in a dark room, forced to choose between two catastrophic options.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-23-the-hard-thing-about-hard-th</link>
-      <guid isPermaLink="false">2026-12-23-the-hard-thing-about-hard-th</guid>
-      <pubDate>Wed, 23 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-23-the-hard-thing-about-hard-things.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>Zero to One — Peter Thiel</title>
-      <description>Most people assume the future of the world will be shaped by copying what already works and tweaking it just a little bit. But real, transformative progress doesn't come from copying—it comes from inventing something entirely new.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-22-zero-to-one-peter-thiel</link>
-      <guid isPermaLink="false">2026-12-22-zero-to-one-peter-thiel</guid>
-      <pubDate>Tue, 22 Dec 2026 05:00:00 +0530</pubDate>
-      <enclosure url="https://vk-summery.vercel.app/assets/audio/2026-12-22-zero-to-one-peter-thiel.mp3" type="audio/mpeg" length="0" />
-    </item>
-    <item>
-      <title>Meditations — Marcus Aurelius</title>
-      <description>Picture the most powerful ruler on Earth sitting alone in a freezing military tent along the Danube frontier, writing urgent reminders to himself—not about conquering territory, but about how not to lose his temper before breakfast.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-21-meditations</link>
-      <guid isPermaLink="false">2026-12-21-meditations</guid>
-      <pubDate>Mon, 21 Dec 2026 05:00:00 +0530</pubDate>
-    </item>
-    <item>
-      <title>The Psychology of Money — Morgan Housel</title>
-      <description>How did a small-town janitor named Ronald Read quietly leave behind eight million dollars while a Harvard-educated finance executive went bankrupt in the exact same decade?</description>
-      <link>https://vk-summery.vercel.app/#2026-12-20-psychology-of-money</link>
-      <guid isPermaLink="false">2026-12-20-psychology-of-money</guid>
-      <pubDate>Sun, 20 Dec 2026 05:00:00 +0530</pubDate>
-    </item>
-    <item>
-      <title>Four Thousand Weeks — Oliver Burkeman</title>
-      <description>If you live to be eighty years old, you get roughly four thousand weeks on Earth. Yet most productivity hacks quietly promise you can squeeze infinite tasks into a brutally finite container.</description>
-      <link>https://vk-summery.vercel.app/#2026-12-19-four-thousand-weeks</link>
-      <guid isPermaLink="false">2026-12-19-four-thousand-weeks</guid>
-      <pubDate>Sat, 19 Dec 2026 05:00:00 +0530</pubDate>
     </item>
   </channel>
 </rss>

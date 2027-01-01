@@ -105,6 +105,7 @@ module.exports = async function handler(req, res) {
 
       uid = orderData.uid || uid;
       userEmail = userEmail || orderData.email || "";
+      const username = orderData.username || (typeof body.username === "string" ? body.username.trim().replace(/^@+/, "").slice(0, 20) : "") || null;
       if (!uid) throw new Error("Missing user identity for entitlement grant.");
 
       const effectivePlan = PLANS[authoritativeTierId];
@@ -161,6 +162,7 @@ module.exports = async function handler(req, res) {
       const entitlementUpdate = {
         uid,
         ...(userEmail ? { email: userEmail } : {}),
+        ...(username ? { username, usernameLower: username.toLowerCase() } : {}),
         tier: effectivePlan.tier,
         status: "active",
         isPro: true,
@@ -180,6 +182,7 @@ module.exports = async function handler(req, res) {
         {
           paymentId,
           userId: uid,
+          ...(username ? { username } : {}),
           email: userEmail || null,
           amountPaise: paidAmountPaise,
           amountInr: paidAmountInr,
