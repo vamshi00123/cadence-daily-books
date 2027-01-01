@@ -317,9 +317,14 @@
             <span class="eyebrow mono">EMBEDDED OWNER PLAYER</span>
             <h2 class="section-serif-title">Listen to Any Daily Summary</h2>
           </div>
-          <span class="mono admin-kpi-sub" id="admin-now-playing-label">Select a book below</span>
+          <div class="admin-controls-row">
+            <button type="button" class="admin-sound-pill is-active" id="admin-voice-tone-btn" aria-pressed="true">🎙 Studio Warmth: On</button>
+            <button type="button" class="admin-sound-pill" id="admin-tts-mode-btn" aria-pressed="false">Voice: Studio MP3</button>
+            <button type="button" class="admin-sound-pill" id="admin-speed-btn">1x</button>
+          </div>
         </div>
 
+        <p class="mono admin-kpi-sub" id="admin-now-playing-label" style="margin: 0 0 10px;">Select a book below</p>
         <audio id="admin-audio-player" class="admin-audio-el" controls preload="none"></audio>
 
         <div id="admin-books-list" class="admin-books-grid"></div>
@@ -329,6 +334,6 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <script src="admin.js?v=20270101-1"></script>
+  <script src="admin.js?v=20270101-2"></script>
 </body>
 </html>

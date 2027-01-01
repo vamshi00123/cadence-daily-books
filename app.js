@@ -1006,11 +1006,36 @@
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const source = ctx.createMediaElementSource(dom.audioEl);
+
+      // Studio Podcast Vocal Warmth Chain (matches /admin owner player)
+      const warmthFilter = ctx.createBiquadFilter();
+      warmthFilter.type = "lowshelf";
+      warmthFilter.frequency.value = 175;
+      warmthFilter.gain.value = 3.0;
+
+      const presenceFilter = ctx.createBiquadFilter();
+      presenceFilter.type = "peaking";
+      presenceFilter.frequency.value = 3200;
+      presenceFilter.Q.value = 1.1;
+      presenceFilter.gain.value = 2.0;
+
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -20;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 3;
+      compressor.attack.value = 0.004;
+      compressor.release.value = 0.22;
+
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 64;
       analyser.smoothingTimeConstant = 0.82;
-      source.connect(analyser);
+
+      source.connect(warmthFilter);
+      warmthFilter.connect(presenceFilter);
+      presenceFilter.connect(compressor);
+      compressor.connect(analyser);
       analyser.connect(ctx.destination);
+
       state.audioCtx = ctx;
       state.analyser = analyser;
       state.freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -1187,6 +1212,19 @@
     state.rafId = window.requestAnimationFrame(tick);
   }
 
+  function selectNaturalEnglishVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const enVoices = voices.filter((v) => /^en[-_]/i.test(v.lang || ""));
+    const pool = enVoices.length ? enVoices : voices;
+    return (
+      pool.find((v) => /andrew.*natural|brian.*natural|ava.*natural|emma.*natural|online \(natural\)/i.test(v.name || "")) ||
+      pool.find((v) => /natural|neural|google us english|google uk english|samantha|daniel/i.test(v.name || "")) ||
+      pool[0] ||
+      null
+    );
+  }
+
   function speakBeat(index) {
     if (!("speechSynthesis" in window) || !state.currentBook) {
       showToast("Speech synthesis not supported in this browser.");
@@ -1209,7 +1247,10 @@
     renderActiveBeat(index, true);
 
     const utterance = new SpeechSynthesisUtterance(`${beat.title}. ${beat.narrative} Key spark: ${beat.keyInsight}`);
+    const preferredVoice = selectNaturalEnglishVoice();
+    if (preferredVoice) utterance.voice = preferredVoice;
     utterance.rate = SPEEDS[state.speedIndex];
+    utterance.pitch = 0.98;
 
     utterance.onend = () => {
       if (state.isPlaying && state.playbackMode === "speech") speakBeat(index + 1);

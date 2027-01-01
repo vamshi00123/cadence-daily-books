@@ -15,6 +15,15 @@
     soundNodes: [],
     rainAnimId: null,
     rainDrops: [],
+    vocalWarmth: true,
+    ttsMode: "mp3",
+    speedList: [1.0, 1.25, 1.5, 0.9],
+    speedIndex: 0,
+    selectedBook: null,
+    eqCtx: null,
+    eqLow: null,
+    eqMid: null,
+    ttsSpeaking: false,
   };
 
   function el(id) {
@@ -485,11 +494,131 @@
     renderUsersSection();
   }
 
-  /* ── Embedded Book Audio Player ── */
+  /* ── Embedded Book Audio Player (Warm Studio Tone + Human TTS Parity) ── */
+  function selectAdminNaturalVoice() {
+    if (!("speechSynthesis" in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const enVoices = voices.filter((v) => /^en[-_]/i.test(v.lang || ""));
+    const pool = enVoices.length ? enVoices : voices;
+    return (
+      pool.find((v) => /andrew.*natural|brian.*natural|ava.*natural|emma.*natural|online \(natural\)/i.test(v.name || "")) ||
+      pool.find((v) => /natural|neural|google us english|google uk english|samantha|daniel/i.test(v.name || "")) ||
+      pool[0] ||
+      null
+    );
+  }
+
+  function applyAdminVocalEQValues() {
+    if (!adminState.eqLow || !adminState.eqMid || !adminState.eqCtx) return;
+    const now = adminState.eqCtx.currentTime;
+    adminState.eqLow.gain.setValueAtTime(adminState.vocalWarmth ? 3.0 : 0, now);
+    adminState.eqMid.gain.setValueAtTime(adminState.vocalWarmth ? 2.0 : 0, now);
+  }
+
+  function setupAdminVocalEQ(audioEl) {
+    if (!audioEl) return;
+    if (adminState.eqCtx) {
+      if (adminState.eqCtx.state === "suspended") adminState.eqCtx.resume().catch(() => {});
+      applyAdminVocalEQValues();
+      return;
+    }
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaElementSource(audioEl);
+
+      const lowShelf = ctx.createBiquadFilter();
+      lowShelf.type = "lowshelf";
+      lowShelf.frequency.value = 175;
+      lowShelf.gain.value = adminState.vocalWarmth ? 3.0 : 0;
+
+      const presence = ctx.createBiquadFilter();
+      presence.type = "peaking";
+      presence.frequency.value = 3200;
+      presence.Q.value = 1.1;
+      presence.gain.value = adminState.vocalWarmth ? 2.0 : 0;
+
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -20;
+      comp.knee.value = 18;
+      comp.ratio.value = 3;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.22;
+
+      source.connect(lowShelf);
+      lowShelf.connect(presence);
+      presence.connect(comp);
+      comp.connect(ctx.destination);
+
+      adminState.eqCtx = ctx;
+      adminState.eqLow = lowShelf;
+      adminState.eqMid = presence;
+    } catch { /* fallback if Web Audio unavailable */ }
+  }
+
+  function stopAdminTts() {
+    adminState.ttsSpeaking = false;
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function playAdminBookTts(book, beatIdx = 0) {
+    if (!("speechSynthesis" in window) || !book?.beats?.length) return;
+    if (beatIdx >= book.beats.length) {
+      stopAdminTts();
+      const nowLabel = el("admin-now-playing-label");
+      if (nowLabel) nowLabel.textContent = `Finished (Human Voice TTS): ${book.title}`;
+      return;
+    }
+    window.speechSynthesis.cancel();
+    adminState.ttsSpeaking = true;
+    const beat = book.beats[beatIdx];
+    const utt = new SpeechSynthesisUtterance(`${beat.title}. ${beat.narrative} Key spark: ${beat.keyInsight}`);
+    const v = selectAdminNaturalVoice();
+    if (v) utt.voice = v;
+    utt.rate = adminState.speedList[adminState.speedIndex];
+    utt.pitch = 0.98;
+    utt.onend = () => {
+      if (adminState.ttsSpeaking && adminState.ttsMode === "tts") {
+        playAdminBookTts(book, beatIdx + 1);
+      }
+    };
+    const nowLabel = el("admin-now-playing-label");
+    if (nowLabel) {
+      const vTag = v ? ` (${v.name.split(" ")[1] || "Natural"})` : "";
+      nowLabel.textContent = `Voice TTS${vTag}: ${book.title} · Beat ${beatIdx + 1}/${book.beats.length}`;
+    }
+    window.speechSynthesis.speak(utt);
+  }
+
+  function playSelectedAdminBook(book) {
+    const audioEl = el("admin-audio-player");
+    const nowLabel = el("admin-now-playing-label");
+    if (!book || !audioEl) return;
+    adminState.selectedBook = book;
+    stopAdminTts();
+
+    const useTts = adminState.ttsMode === "tts" || !book.audioUrl;
+    if (useTts) {
+      audioEl.pause();
+      playAdminBookTts(book, 0);
+      return;
+    }
+
+    setupAdminVocalEQ(audioEl);
+    audioEl.src = book.audioUrl;
+    audioEl.playbackRate = adminState.speedList[adminState.speedIndex];
+    audioEl.play().catch(() => {});
+    if (nowLabel) {
+      nowLabel.textContent = `Playing${adminState.vocalWarmth ? " (Studio Warm Tone)" : ""}: ${book.title} — ${book.author}`;
+    }
+  }
+
   async function loadEmbeddedAudioLibrary() {
     const listEl = el("admin-books-list");
     const audioEl = el("admin-audio-player");
-    const nowLabel = el("admin-now-playing-label");
     if (!listEl || !audioEl) return;
 
     try {
@@ -520,10 +649,7 @@
       listEl.querySelectorAll(".admin-play-book-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const b = books[Number(btn.dataset.bookIndex)];
-          if (!b || !b.audioUrl) return;
-          audioEl.src = b.audioUrl;
-          audioEl.play().catch(() => {});
-          if (nowLabel) nowLabel.textContent = `Playing: ${b.title} — ${b.author}`;
+          if (b) playSelectedAdminBook(b);
         });
       });
     } catch (err) {
@@ -645,6 +771,49 @@
     window.addEventListener("resize", () => {
       if (adminState.soundMode === "rain") resizeRainCanvas();
     });
+
+    // Wire Embedded Player Tone, Voice Mode & Speed Controls
+    el("admin-voice-tone-btn")?.addEventListener("click", () => {
+      adminState.vocalWarmth = !adminState.vocalWarmth;
+      const btn = el("admin-voice-tone-btn");
+      if (btn) {
+        btn.classList.toggle("is-active", adminState.vocalWarmth);
+        btn.setAttribute("aria-pressed", String(adminState.vocalWarmth));
+        btn.textContent = `🎙 Studio Warmth: ${adminState.vocalWarmth ? "On" : "Off"}`;
+      }
+      applyAdminVocalEQValues();
+    });
+
+    el("admin-tts-mode-btn")?.addEventListener("click", () => {
+      adminState.ttsMode = adminState.ttsMode === "mp3" ? "tts" : "mp3";
+      const btn = el("admin-tts-mode-btn");
+      if (btn) {
+        const isTts = adminState.ttsMode === "tts";
+        btn.classList.toggle("is-active", isTts);
+        btn.setAttribute("aria-pressed", String(isTts));
+        btn.textContent = isTts ? "Voice: Human TTS" : "Voice: Studio MP3";
+      }
+      if (adminState.selectedBook) {
+        playSelectedAdminBook(adminState.selectedBook);
+      }
+    });
+
+    el("admin-speed-btn")?.addEventListener("click", () => {
+      adminState.speedIndex = (adminState.speedIndex + 1) % adminState.speedList.length;
+      const spd = adminState.speedList[adminState.speedIndex];
+      const btn = el("admin-speed-btn");
+      if (btn) btn.textContent = `${spd}x`;
+      const audioEl = el("admin-audio-player");
+      if (audioEl) audioEl.playbackRate = spd;
+      if (adminState.ttsSpeaking && adminState.selectedBook) {
+        playAdminBookTts(adminState.selectedBook, 0);
+      }
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.addEventListener?.("voiceschanged", () => window.speechSynthesis.getVoices());
+    }
 
     // Bootstrap Firebase Web Auth
     try {
