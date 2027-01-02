@@ -868,6 +868,12 @@ body.state-focus .wave-stage { opacity: 0.32; }
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.key-spark-quote.is-speaking {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .key-spark-label { font-style: normal; color: var(--accent); font-weight: 700; }

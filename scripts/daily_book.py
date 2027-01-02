@@ -412,7 +412,17 @@ def build_spoken_segments(book: dict[str, Any]) -> list[dict[str, Any]]:
     spark_voice = os.environ.get("EDGE_TTS_SPARK_VOICE", main_voice).strip()
     segments: list[dict[str, Any]] = []
 
-    def add_seg(text: str, *, voice: str = main_voice, rate: str = "+0%", pitch: str = "+0Hz", pause_ms: int = 450) -> None:
+    def add_seg(
+        text: str,
+        *,
+        voice: str = main_voice,
+        rate: str = "+0%",
+        pitch: str = "+0Hz",
+        pause_ms: int = 450,
+        section: str = "intro",
+        beat_index: int | None = None,
+        title_chars: int = 0,
+    ) -> None:
         cleaned = " ".join(str(text or "").split()).strip()
         if cleaned:
             segments.append({
@@ -421,42 +431,56 @@ def build_spoken_segments(book: dict[str, Any]) -> list[dict[str, Any]]:
                 "rate": rate,
                 "pitch": pitch,
                 "pause_ms": max(0, int(pause_ms)),
+                "section": section,
+                "beatIndex": beat_index,
+                "titleChars": title_chars,
             })
 
     add_seg(
         f"Welcome to VK Summary. Reviewed and narrated by VK. Today we are exploring {book['title']}, originally written by {book['author']}.",
         pause_ms=650,
+        section="intro",
     )
-    add_seg(book.get("authorShoutout", ""), pause_ms=550)
-    add_seg(book.get("hook", ""), pause_ms=650)
-    add_seg(f"Here is the central idea. {book.get('coreThesis', '')}", pause_ms=750)
+    add_seg(book.get("authorShoutout", ""), pause_ms=550, section="intro")
+    add_seg(book.get("hook", ""), pause_ms=650, section="intro")
+    add_seg(f"Here is the central idea. {book.get('coreThesis', '')}", pause_ms=750, section="intro")
 
-    for beat in book.get("beats", []):
-        add_seg(f"{beat['title']}. {beat['narrative']}", pause_ms=550)
+    for beat_idx, beat in enumerate(book.get("beats", [])):
+        title_prefix = f"{beat['title']}."
+        add_seg(
+            f"{title_prefix} {beat['narrative']}",
+            pause_ms=550,
+            section="beat_narrative",
+            beat_index=beat_idx,
+            title_chars=len(title_prefix) + 1,
+        )
         add_seg(
             f"Key spark: {beat['keyInsight']}",
             voice=spark_voice,
             rate="-6%",
             pitch="-2Hz",
             pause_ms=800,
+            section="beat_spark",
+            beat_index=beat_idx,
         )
 
-    add_seg("Here are practical habits you can test today.", pause_ms=450)
+    add_seg("Here are practical habits you can test today.", pause_ms=450, section="outro")
     for item in book.get("learnAndApply", []):
-        add_seg(f"{item['action']}. {item['whyItWorks']}", pause_ms=550)
+        add_seg(f"{item['action']}. {item['whyItWorks']}", pause_ms=550, section="outro")
 
     review = book.get("whatILearned") or {}
-    add_seg("Before we wrap up, here is my honest review and what I personally learned from this book.", rate="-3%", pause_ms=500)
+    add_seg("Before we wrap up, here is my honest review and what I personally learned from this book.", rate="-3%", pause_ms=500, section="outro")
     if review.get("reviewVerdict"):
-        add_seg(review["reviewVerdict"], rate="-2%", pause_ms=550)
+        add_seg(review["reviewVerdict"], rate="-2%", pause_ms=550, section="outro")
     for lesson in review.get("personalLessons", []):
-        add_seg(lesson, pause_ms=450)
+        add_seg(lesson, pause_ms=450, section="outro")
 
     add_seg(
         f"Remember, this is my review of the book by VK, an independent personal learning reflection, not a replacement for the original work. "
         f"All credit belongs to {book['author']}. If these lessons helped you think sharper today, support the author by purchasing the full book using the direct link on this page.",
         rate="-3%",
         pause_ms=300,
+        section="outro",
     )
     return segments
 
@@ -498,16 +522,30 @@ STUDIO_MASTER_FILTER = (
 )
 
 
-def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: Path) -> bool:
+def _probe_audio_duration_sec(audio_path: Path) -> float:
+    ffprobe_bin = shutil.which("ffprobe")
+    if not ffprobe_bin or not audio_path.exists():
+        return 0.0
+    try:
+        out = subprocess.check_output(
+            [ffprobe_bin, "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(audio_path)],
+            timeout=20,
+        ).decode("utf-8", errors="ignore").strip()
+        return max(0.0, float(out))
+    except Exception:
+        return 0.0
+
+
+def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: Path) -> dict[str, Any] | None:
     try:
         import edge_tts  # noqa: F401
     except ImportError:
         print("edge-tts package not installed; falling back to Piper TTS.")
-        return False
+        return None
 
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin or not segments:
-        return False
+        return None
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     try:
@@ -519,8 +557,10 @@ def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: P
             filter_prep: list[str] = []
             concat_refs: list[str] = []
             stream_idx = 0
+            seg_durs: list[float] = []
 
             for idx, (mp3_part, pause_ms) in enumerate(part_tuples):
+                seg_durs.append(_probe_audio_duration_sec(mp3_part))
                 cmd.extend(["-i", str(mp3_part)])
                 label = f"s{idx}"
                 filter_prep.append(
@@ -561,10 +601,48 @@ def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: P
                 stderr=subprocess.DEVNULL,
                 timeout=240,
             )
-            return out_mp3_path.exists() and out_mp3_path.stat().st_size > 1024
+            if not out_mp3_path.exists() or out_mp3_path.stat().st_size <= 1024:
+                return None
+
+            cursor = 0.0
+            beat_map: dict[int, dict[str, float]] = {}
+            intro_end = 0.0
+            outro_start = 0.0
+            for idx, (seg, dur) in enumerate(zip(segments, seg_durs)):
+                start_t = cursor
+                end_t = start_t + dur
+                pause_sec = (seg["pause_ms"] / 1000.0) if (seg["pause_ms"] > 0 and idx < len(segments) - 1) else 0.0
+                sec_name = seg.get("section", "")
+                b_idx = seg.get("beatIndex")
+                if sec_name == "intro":
+                    intro_end = end_t + pause_sec
+                elif sec_name == "beat_narrative" and isinstance(b_idx, int):
+                    title_ratio = min(0.25, (seg.get("titleChars", 0) or 0) / max(1, len(seg.get("text", ""))))
+                    beat_map[b_idx] = {
+                        "startSec": round(start_t, 2),
+                        "titleEndSec": round(start_t + dur * title_ratio, 2),
+                        "narrEndSec": round(end_t, 2),
+                        "sparkStartSec": round(end_t + pause_sec, 2),
+                        "sparkEndSec": round(end_t + pause_sec, 2),
+                    }
+                    outro_start = end_t + pause_sec
+                elif sec_name == "beat_spark" and isinstance(b_idx, int) and b_idx in beat_map:
+                    beat_map[b_idx]["sparkStartSec"] = round(start_t, 2)
+                    beat_map[b_idx]["sparkEndSec"] = round(end_t + pause_sec, 2)
+                    outro_start = end_t + pause_sec
+                cursor = end_t + pause_sec
+
+            final_total = _probe_audio_duration_sec(out_mp3_path) or cursor
+            beats_timings = [beat_map[i] for i in sorted(beat_map)]
+            return {
+                "totalSec": round(final_total, 2),
+                "introEndSec": round(intro_end, 2),
+                "outroStartSec": round(outro_start or final_total, 2),
+                "beats": beats_timings,
+            }
     except Exception as err:
         print(f"Edge TTS synthesis failed ({err}); falling back to Piper TTS.")
-        return False
+        return None
 
 
 def synthesize_mp3_with_piper(script_text: str, out_mp3_path: Path) -> bool:
@@ -652,7 +730,8 @@ def remaster_existing_audio(limit: int | None = None) -> int:
 
         print(f"Remastering {book.get('id')} -> {new_audio_rel} ...", flush=True)
         segments = build_spoken_segments(book)
-        if not synthesize_mp3_with_edge_tts(segments, new_audio_abs):
+        timings = synthesize_mp3_with_edge_tts(segments, new_audio_abs)
+        if not timings:
             print(f"  Skipped {book.get('id')} (Edge TTS failed).", flush=True)
             continue
 
@@ -660,6 +739,7 @@ def remaster_existing_audio(limit: int | None = None) -> int:
             old_audio_abs.unlink()
 
         book["audioUrl"] = new_audio_rel
+        book["audioTimings"] = timings
         updated_count += 1
         now_iso = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).isoformat(timespec="seconds")
         BOOKS_FILE.write_text(
@@ -733,7 +813,11 @@ def main() -> int:
     mp3_abs = ROOT / mp3_rel
     segments = build_spoken_segments(book_entry)
     script_text = build_spoken_script(book_entry)
-    if synthesize_mp3_with_edge_tts(segments, mp3_abs) or synthesize_mp3_with_piper(script_text, mp3_abs):
+    timings = synthesize_mp3_with_edge_tts(segments, mp3_abs)
+    if timings:
+        book_entry["audioUrl"] = mp3_rel
+        book_entry["audioTimings"] = timings
+    elif synthesize_mp3_with_piper(script_text, mp3_abs):
         book_entry["audioUrl"] = mp3_rel
 
     books.insert(0, book_entry)

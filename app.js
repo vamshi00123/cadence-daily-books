@@ -401,16 +401,144 @@
     return svg;
   }
 
+  function computeWeightedSpokenTimeline(book, totalSec) {
+    const beats = Array.isArray(book.beats) ? book.beats : [];
+    const safeTotal = Math.max(1, totalSec || 600);
+
+    // 1. Use exact segment timings captured during MP3 generation when present
+    const recorded = book.audioTimings;
+    if (recorded && Array.isArray(recorded.beats) && recorded.beats.length === beats.length && recorded.totalSec > 0) {
+      const scale = safeTotal / recorded.totalSec;
+      const mappedBeats = recorded.beats.map((b, idx) => ({
+        index: idx,
+        start: (b.startSec || 0) * scale,
+        titleEnd: (b.titleEndSec || b.startSec || 0) * scale,
+        narrEnd: (b.narrEndSec || b.sparkStartSec || b.sparkEndSec || 0) * scale,
+        sparkStart: (b.sparkStartSec || b.narrEndSec || 0) * scale,
+        end: (b.sparkEndSec || b.narrEndSec || 0) * scale,
+        duration: Math.max(1, ((b.sparkEndSec || b.narrEndSec || 0) - (b.startSec || 0)) * scale)
+      }));
+      return {
+        totalSec: safeTotal,
+        introEnd: (recorded.introEndSec || 0) * scale,
+        outroStart: (recorded.outroStartSec || safeTotal) * scale,
+        beats: mappedBeats
+      };
+    }
+
+    // 2. Otherwise mirror scripts/daily_book.py build_spoken_segments() weights + pauses accurately
+    const CHARS_PER_SEC = 15.8;
+    const estSegSec = (txt, rateMult = 1.0, pauseSec = 0.5) => {
+      const cleanedLen = String(txt || "").replace(/\s+/g, " ").trim().length;
+      if (!cleanedLen) return 0;
+      return (cleanedLen / (CHARS_PER_SEC * rateMult)) + pauseSec;
+    };
+
+    const introSecRaw =
+      estSegSec(`Welcome to VK Summary. Reviewed and narrated by VK. Today we are exploring ${book.title || ""}, originally written by ${book.author || ""}.`, 1.0, 0.65) +
+      estSegSec(book.authorShoutout || "", 1.0, 0.55) +
+      estSegSec(book.hook || "", 1.0, 0.65) +
+      estSegSec(`Here is the central idea. ${book.coreThesis || ""}`, 1.0, 0.75);
+
+    const beatRawList = beats.map((beat) => {
+      const titleStr = `${beat.title || ""}.`;
+      const narrStr = beat.narrative || "";
+      const titleSec = titleStr.length / CHARS_PER_SEC;
+      const narrSec = narrStr.length / CHARS_PER_SEC;
+      const narrPause = 0.55;
+      const sparkSec = estSegSec(`Key spark: ${beat.keyInsight || ""}`, 0.94, 0.8);
+      return {
+        titleSec,
+        narrSec,
+        narrPause,
+        sparkSec,
+        total: titleSec + narrSec + narrPause + sparkSec
+      };
+    });
+
+    const review = book.whatILearned || {};
+    let outroSecRaw = estSegSec("Here are practical habits you can test today.", 1.0, 0.45);
+    (book.learnAndApply || []).forEach((item) => {
+      outroSecRaw += estSegSec(`${item.action || ""}. ${item.whyItWorks || ""}`, 1.0, 0.55);
+    });
+    outroSecRaw += estSegSec("Before we wrap up, here is my honest review and what I personally learned from this book.", 0.97, 0.5);
+    if (review.reviewVerdict) outroSecRaw += estSegSec(review.reviewVerdict, 0.98, 0.55);
+    (review.personalLessons || []).forEach((lesson) => {
+      outroSecRaw += estSegSec(lesson, 1.0, 0.45);
+    });
+    outroSecRaw += estSegSec(
+      `Remember, this is my review of the book by VK, an independent personal learning reflection, not a replacement for the original work. All credit belongs to ${book.author || ""}. If these lessons helped you think sharper today, support the author by purchasing the full book using the direct link on this page.`,
+      0.97,
+      0.3
+    );
+
+    const beatsSum = beatRawList.reduce((sum, b) => sum + b.total, 0);
+    const estGrandTotal = Math.max(1, introSecRaw + beatsSum + outroSecRaw);
+    const scale = safeTotal / estGrandTotal;
+
+    let cursor = introSecRaw * scale;
+    const introEnd = cursor;
+    const mappedBeats = beatRawList.map((b, idx) => {
+      const start = cursor;
+      const titleEnd = start + b.titleSec * scale;
+      const narrEnd = titleEnd + b.narrSec * scale;
+      const sparkStart = narrEnd + b.narrPause * scale;
+      const end = start + b.total * scale;
+      cursor = end;
+      return {
+        index: idx,
+        start,
+        titleEnd,
+        narrEnd,
+        sparkStart,
+        end,
+        duration: Math.max(1, end - start)
+      };
+    });
+
+    return {
+      totalSec: safeTotal,
+      introEnd,
+      outroStart: cursor,
+      beats: mappedBeats
+    };
+  }
+
   function computeBeatWindows(book) {
     const beats = Array.isArray(book.beats) ? book.beats : [];
+    const CHARS_PER_SEC = 15.8;
     let cursor = 0;
     state.beatWindows = beats.map((beat, idx) => {
-      const dur = Number(beat.estimatedSeconds) > 0 ? Number(beat.estimatedSeconds) : 95;
-      const win = { index: idx, start: cursor, end: cursor + dur, duration: dur };
+      const speechLen = `${beat.title || ""}. ${beat.narrative || ""} Key spark: ${beat.keyInsight || ""}`.length;
+      const dur = Math.max(15, Math.round(speechLen / CHARS_PER_SEC) || Number(beat.estimatedSeconds) || 95);
+      const titleDur = ((beat.title || "").length + 2) / CHARS_PER_SEC;
+      const narrDur = (beat.narrative || "").length / CHARS_PER_SEC;
+      const win = {
+        index: idx,
+        start: cursor,
+        titleEnd: cursor + titleDur,
+        narrEnd: cursor + titleDur + narrDur,
+        sparkStart: cursor + titleDur + narrDur,
+        end: cursor + dur,
+        duration: dur
+      };
       cursor += dur;
       return win;
     });
     state.totalEstimatedSeconds = cursor || 600;
+    state.mp3Timeline = computeWeightedSpokenTimeline(book, state.totalEstimatedSeconds);
+  }
+
+  function getActiveTimeline(durSec = null) {
+    if (!state.currentBook) return { introEnd: 0, outroStart: 0, beats: state.beatWindows };
+    if (state.playbackMode !== "mp3") {
+      return { introEnd: 0, outroStart: state.totalEstimatedSeconds, beats: state.beatWindows };
+    }
+    const targetDur = durSec || getTotalAudioDuration();
+    if (!state.mp3Timeline || Math.abs(state.mp3Timeline.totalSec - targetDur) > 0.4) {
+      state.mp3Timeline = computeWeightedSpokenTimeline(state.currentBook, targetDur);
+    }
+    return state.mp3Timeline;
   }
 
   function getTotalAudioDuration() {
@@ -420,16 +548,14 @@
     return state.totalEstimatedSeconds;
   }
 
-  function getMappedSeconds(sec) {
-    const total = getTotalAudioDuration();
-    const ratio = total > 0 ? Math.min(0.9999, Math.max(0, sec / total)) : 0;
-    return ratio * state.totalEstimatedSeconds;
-  }
-
   function getActiveBeatForTime(sec) {
-    const mapped = getMappedSeconds(sec);
-    const match = state.beatWindows.find((w) => mapped >= w.start && mapped < w.end);
-    return match ? match.index : Math.max(0, state.beatWindows.length - 1);
+    const tl = getActiveTimeline();
+    const beats = tl.beats;
+    if (!beats.length) return 0;
+    if (sec < tl.introEnd) return 0;
+    if (sec >= tl.outroStart) return beats.length - 1;
+    const match = beats.find((w) => sec >= w.start && sec < w.end);
+    return match ? match.index : beats.length - 1;
   }
 
   async function loadMp3Source(book, relativeUrl) {
@@ -614,13 +740,13 @@
     state.sentenceRanges = [];
 
     let totalChars = 0;
-    parts.forEach((s) => { totalChars += s.length; });
+    parts.forEach((s) => { totalChars += s.length + 6; });
     totalChars = Math.max(1, totalChars);
 
     let cursor = 0;
     parts.forEach((sentence, sIdx) => {
       const startFrac = cursor / totalChars;
-      cursor += sentence.length;
+      cursor += sentence.length + 6;
       const endFrac = cursor / totalChars;
 
       const span = document.createElement("span");
@@ -685,20 +811,71 @@
     showToast(`Spark added to Mind Palace (${formatTime(timestampSec)})`);
   }
 
+  function getBeatSyncStateForSec(sec) {
+    const tl = getActiveTimeline();
+    if (state.playbackMode === "mp3" && sec < tl.introEnd) {
+      return { progress: -1, phase: "intro" };
+    }
+    if (state.playbackMode === "mp3" && sec >= tl.outroStart) {
+      return { progress: 1.0, phase: "outro" };
+    }
+    const win = tl.beats[state.activeBeatIndex];
+    if (!win) return { progress: 0, phase: "narrative" };
+    if (sec >= win.sparkStart) {
+      return { progress: 1.0, phase: "spark" };
+    }
+    if (sec <= win.titleEnd) {
+      return { progress: 0, phase: "narrative" };
+    }
+    const narrSpan = Math.max(0.5, win.narrEnd - win.titleEnd);
+    return {
+      progress: Math.min(1, Math.max(0, (sec - win.titleEnd) / narrSpan)),
+      phase: "narrative"
+    };
+  }
+
+  function updateSectionStatusLabel(phase) {
+    if (!state.currentBook) return;
+    const beat = state.currentBook.beats[state.activeBeatIndex];
+    const sparkBox = dom.activeBeatInsight?.closest(".key-spark-quote");
+    sparkBox?.classList.toggle("is-speaking", phase === "spark" && state.isPlaying);
+    if (phase === "intro") {
+      if (dom.visBeatLabel) dom.visBeatLabel.textContent = "INTRO · HOOK & THESIS";
+      if (dom.dockBeatNow) dom.dockBeatNow.textContent = "Intro — Hook & Core Thesis";
+    } else if (phase === "outro") {
+      if (dom.visBeatLabel) dom.visBeatLabel.textContent = "OUTRO · APPLY & REVIEW";
+      if (dom.dockBeatNow) dom.dockBeatNow.textContent = "Outro — Takeaways & Review";
+    } else if (beat) {
+      if (dom.visBeatLabel) dom.visBeatLabel.textContent = beat.phaseLabel || `BEAT 0${state.activeBeatIndex + 1}`;
+      if (dom.dockBeatNow) dom.dockBeatNow.textContent = `${beat.phaseLabel} — ${beat.title}`;
+    }
+  }
+
   function getBeatProgressForSec(sec) {
-    const win = state.beatWindows[state.activeBeatIndex];
-    if (!win || win.duration <= 0) return 0;
-    const mapped = getMappedSeconds(sec);
-    return Math.min(1, Math.max(0, (mapped - win.start) / win.duration));
+    const sync = getBeatSyncStateForSec(sec);
+    updateSectionStatusLabel(sync.phase);
+    return sync.progress;
   }
 
   function updateKaraokeSpotlight(beatProgress) {
-    dom.spotlightProgressFill.style.width = `${Math.round(beatProgress * 100)}%`;
+    const clampedPct = beatProgress < 0 ? 0 : Math.min(100, Math.round(beatProgress * 100));
+    dom.spotlightProgressFill.style.width = `${clampedPct}%`;
     if (!state.sentenceRanges.length) return;
 
-    let activeIdx = state.sentenceRanges.findIndex(
-      (r) => beatProgress >= r.startFrac && beatProgress <= r.endFrac
-    );
+    if (beatProgress < 0) {
+      if (state.currentSentenceIdx !== -1 || state.sentenceRanges[0]?.el.classList.contains("is-current")) {
+        state.currentSentenceIdx = -1;
+        state.sentenceRanges.forEach((r) => {
+          r.el.classList.remove("is-spoken", "is-current");
+          r.el.classList.add("is-upcoming");
+        });
+      }
+      return;
+    }
+
+    let activeIdx = beatProgress >= 1.0
+      ? state.sentenceRanges.length
+      : state.sentenceRanges.findIndex((r) => beatProgress >= r.startFrac && beatProgress <= r.endFrac);
     if (activeIdx === -1) activeIdx = beatProgress >= 0.99 ? state.sentenceRanges.length - 1 : 0;
     if (activeIdx === state.currentSentenceIdx && state.isPlaying) return;
     state.currentSentenceIdx = activeIdx;
@@ -1255,13 +1432,38 @@
     state.speechElapsedSeconds = win.start;
     renderActiveBeat(index, true);
 
-    const utterance = new SpeechSynthesisUtterance(`${beat.title}. ${beat.narrative} Key spark: ${beat.keyInsight}`);
+    const spokenTitle = `${beat.title}. `;
+    const spokenNarr = `${beat.narrative || ""}`;
+    const fullSpeech = `${spokenTitle}${spokenNarr} Key spark: ${beat.keyInsight || ""}`;
+    const utterance = new SpeechSynthesisUtterance(fullSpeech);
     const preferredVoice = selectNaturalEnglishVoice();
     if (preferredVoice) utterance.voice = preferredVoice;
     utterance.rate = SPEEDS[state.speedIndex];
     utterance.pitch = 0.94;
 
+    let sawBoundary = false;
+    const narrStartChar = spokenTitle.length;
+    const narrEndChar = narrStartChar + Math.max(1, spokenNarr.length);
+
+    utterance.onboundary = (ev) => {
+      if (!state.isPlaying || state.playbackMode !== "speech") return;
+      if (typeof ev.charIndex !== "number") return;
+      sawBoundary = true;
+      if (ev.charIndex < narrStartChar) {
+        updateSectionStatusLabel("narrative");
+        updateKaraokeSpotlight(0);
+      } else if (ev.charIndex >= narrEndChar) {
+        updateSectionStatusLabel("spark");
+        updateKaraokeSpotlight(1.0);
+      } else {
+        updateSectionStatusLabel("narrative");
+        const frac = Math.min(1, Math.max(0, (ev.charIndex - narrStartChar) / Math.max(1, spokenNarr.length)));
+        updateKaraokeSpotlight(frac);
+      }
+    };
+
     utterance.onend = () => {
+      updateSectionStatusLabel("narrative");
       if (state.isPlaying && state.playbackMode === "speech") speakBeat(index + 1);
     };
     utterance.onerror = () => { if (state.isPlaying) stopPlayback(); };
@@ -1270,8 +1472,9 @@
       if (!state.isPlaying) return;
       state.speechElapsedSeconds = Math.min(win.end, state.speechElapsedSeconds + 0.4 * SPEEDS[state.speedIndex]);
       updateTimeUI(state.speechElapsedSeconds, state.totalEstimatedSeconds);
-      const frac = Math.min(1, Math.max(0, (state.speechElapsedSeconds - win.start) / Math.max(1, win.duration)));
-      updateKaraokeSpotlight(frac);
+      if (!sawBoundary) {
+        updateKaraokeSpotlight(getBeatProgressForSec(state.speechElapsedSeconds));
+      }
       if (state.speechElapsedSeconds / Math.max(1, state.totalEstimatedSeconds) >= 0.85) {
         autoMarkCompleted(state.currentBook.id);
       }
@@ -1424,13 +1627,16 @@
       if (bs) bs.value = String(state.activeBeatIndex || 0);
       return;
     }
-    const win = state.beatWindows[clamped];
-    const ratio = state.totalEstimatedSeconds > 0 ? win.start / state.totalEstimatedSeconds : 0;
 
     renderActiveBeat(clamped, true);
     if (state.playbackMode === "mp3") {
-      if (!applyMp3SeekRatio(ratio)) updateTimeUI(win.start, state.totalEstimatedSeconds);
+      const dur = getTotalAudioDuration();
+      const tl = getActiveTimeline(dur);
+      const win = tl.beats[clamped] || state.beatWindows[clamped];
+      const ratio = tl.totalSec > 0 ? win.start / tl.totalSec : 0;
+      if (!applyMp3SeekRatio(ratio)) updateTimeUI(win.start, dur);
     } else {
+      const win = state.beatWindows[clamped];
       state.speechElapsedSeconds = win.start;
       updateTimeUI(win.start, state.totalEstimatedSeconds);
     }
