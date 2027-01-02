@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-02T01:04:15+00:00",
+  "generatedAt": "2027-01-02T09:41:09+00:00",
   "books": [
     {
       "id": "2027-01-02-fooled-by-randomness-nassim-",
@@ -13,7 +13,7 @@
       "publishedYear": "2001",
       "coverPath": "assets/covers/fooled-by-randomness-nassim-nicholas-taleb.jpg",
       "listenMinutes": 11,
-      "audioUrl": "assets/audio/2027-01-02-fooled-by-randomness-nassim-nich.mp3",
+      "audioUrl": "assets/audio/2027-01-02-fooled-by-randomness-nassim-nich-studio.mp3",
       "copyrightNotice": "Independent book review & personal learning reflection. Original work and all credit belong to Nassim Nicholas Taleb.",
       "buyLinks": [
         {
@@ -139,7 +139,7 @@
       "publishedYear": "2014",
       "coverPath": "assets/covers/the-mom-test-rob-fitzpatrick.jpg",
       "listenMinutes": 11,
-      "audioUrl": "assets/audio/2027-01-01-the-mom-test-rob-fitzpatrick.mp3",
+      "audioUrl": "assets/audio/2027-01-01-the-mom-test-rob-fitzpatrick-studio.mp3",
       "copyrightNotice": "Independent book review & personal learning reflection. Original work and all credit belong to Rob Fitzpatrick.",
       "buyLinks": [
         {
@@ -261,7 +261,7 @@
       "publishedYear": "2016",
       "coverPath": "assets/covers/atomic-habits-james-clear.jpg",
       "listenMinutes": 11,
-      "audioUrl": "assets/audio/2026-12-31-atomic-habits-james-clear.mp3",
+      "audioUrl": "assets/audio/2026-12-31-atomic-habits-james-clear-studio.mp3",
       "copyrightNotice": "Independent book review & personal learning reflection. Original work and all credit belong to James Clear.",
       "buyLinks": [
         {
