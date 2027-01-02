@@ -522,6 +522,129 @@ STUDIO_MASTER_FILTER = (
 )
 
 
+def _split_narrative_sentences(text: str) -> list[str]:
+    """Mirror app.js splitNarrativeSentences() so sentence counts align 1:1 with DOM karaoke spans."""
+    chunks: list[str] = []
+    buf = ""
+    i = 0
+    n = len(text)
+    abbrev_re = re.compile(r"(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|No|Fig|Ch|Vol|[A-Z]|U\.S|U\.K|D\.C|e\.g|i\.e)\.$", re.I)
+    while i < n:
+        ch = text[i]
+        buf += ch
+        if ch in ".!?" and (i + 1 >= n or text[i + 1].isspace()):
+            while i + 1 < n and text[i + 1].isspace():
+                i += 1
+                buf += text[i]
+            if not abbrev_re.search(buf.strip()):
+                chunks.append(buf)
+                buf = ""
+        i += 1
+    if buf.strip():
+        chunks.append(buf)
+    return [c.strip() for c in chunks if c.strip()]
+
+
+def _detect_silences(audio_path: Path, min_dur: float = 0.40, noise_db: str = "-45dB") -> list[tuple[float, float]]:
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin or not audio_path.exists():
+        return []
+    try:
+        proc = subprocess.run(
+            [ffmpeg_bin, "-i", str(audio_path), "-af", f"silencedetect=noise={noise_db}:d={min_dur:.2f}", "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        raw = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        return [(float(a), float(b)) for a, b in re.findall(r"silence_start:\s*([\d.]+).*?silence_end:\s*([\d.]+)", raw, re.S)]
+    except Exception:
+        return []
+
+
+def extract_audio_timings_from_mp3(book: dict[str, Any], mp3_path: Path) -> dict[str, Any] | None:
+    """Measure exact per-beat and per-sentence spoken timestamps from an existing mastered MP3."""
+    if not mp3_path.exists():
+        return None
+    segments = build_spoken_segments(book)
+    if not segments:
+        return None
+
+    gaps_major = _detect_silences(mp3_path, min_dur=1.20)
+    # Ignore any leading/trailing boundary silence very close to 0 or EOF
+    total_sec = _probe_audio_duration_sec(mp3_path)
+    gaps_major = [g for g in gaps_major if g[0] > 0.4 and (total_sec <= 0 or g[1] < total_sec - 0.3)]
+    if len(gaps_major) != len(segments) - 1:
+        return None
+
+    gaps_inner = _detect_silences(mp3_path, min_dur=0.40)
+    beats = book.get("beats") or []
+
+    intro_end = 0.0
+    outro_start = total_sec
+    beat_timings: list[dict[str, Any]] = []
+
+    seg_bounds: list[tuple[float, float]] = []
+    for idx in range(len(segments)):
+        s_start = 0.0 if idx == 0 else gaps_major[idx - 1][1]
+        s_end = total_sec if idx == len(segments) - 1 else gaps_major[idx][0]
+        seg_bounds.append((s_start, s_end))
+
+    beat_narr_map: dict[int, tuple[float, float]] = {}
+    beat_spark_map: dict[int, tuple[float, float]] = {}
+    for idx, seg in enumerate(segments):
+        sec_name = seg.get("section", "")
+        b_idx = seg.get("beatIndex")
+        if sec_name == "intro" and idx < len(gaps_major):
+            intro_end = gaps_major[idx][1]
+        elif sec_name == "beat_narrative" and isinstance(b_idx, int):
+            beat_narr_map[b_idx] = seg_bounds[idx]
+        elif sec_name == "beat_spark" and isinstance(b_idx, int):
+            next_end = gaps_major[idx][1] if idx < len(gaps_major) else seg_bounds[idx][1]
+            beat_spark_map[b_idx] = (seg_bounds[idx][0], next_end)
+            if idx + 1 < len(segments) and segments[idx + 1].get("section") == "outro":
+                outro_start = next_end
+
+    for b_idx, beat in enumerate(beats):
+        if b_idx not in beat_narr_map:
+            continue
+        start_t, narr_end_t = beat_narr_map[b_idx]
+        spark_start_t, spark_end_t = beat_spark_map.get(b_idx, (narr_end_t, narr_end_t))
+        inner = [g for g in gaps_inner if g[0] > start_t + 0.15 and g[1] < narr_end_t - 0.15]
+
+        sents = _split_narrative_sentences(beat.get("narrative") or "")
+        if inner:
+            title_end_t = inner[0][1]
+            sent_pauses = inner[1:]
+        else:
+            title_ratio = min(0.25, (len(beat.get("title") or "") + 2) / max(1, len(beat.get("narrative") or "")))
+            title_end_t = start_t + (narr_end_t - start_t) * title_ratio
+            sent_pauses = []
+
+        entry: dict[str, Any] = {
+            "startSec": round(start_t, 2),
+            "titleEndSec": round(title_end_t, 2),
+            "narrEndSec": round(narr_end_t, 2),
+            "sparkStartSec": round(spark_start_t, 2),
+            "sparkEndSec": round(spark_end_t, 2),
+        }
+        # Record exact start time of each sentence when silence pauses match sentence count 1:1
+        if len(sents) > 0 and len(sent_pauses) == len(sents) - 1:
+            entry["sentenceStartsSec"] = [round(title_end_t, 2)] + [round(p[1], 2) for p in sent_pauses]
+
+        beat_timings.append(entry)
+
+    if len(beat_timings) != len(beats):
+        return None
+
+    return {
+        "totalSec": round(total_sec, 2),
+        "introEndSec": round(intro_end, 2),
+        "outroStartSec": round(outro_start, 2),
+        "beats": beat_timings,
+    }
+
+
 def _probe_audio_duration_sec(audio_path: Path) -> float:
     ffprobe_bin = shutil.which("ffprobe")
     if not ffprobe_bin or not audio_path.exists():
@@ -536,7 +659,7 @@ def _probe_audio_duration_sec(audio_path: Path) -> float:
         return 0.0
 
 
-def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: Path) -> dict[str, Any] | None:
+def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: Path, book: dict[str, Any] | None = None) -> dict[str, Any] | None:
     try:
         import edge_tts  # noqa: F401
     except ImportError:
@@ -633,6 +756,10 @@ def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: P
                 cursor = end_t + pause_sec
 
             final_total = _probe_audio_duration_sec(out_mp3_path) or cursor
+            if book is not None:
+                measured = extract_audio_timings_from_mp3(book, out_mp3_path)
+                if measured:
+                    return measured
             beats_timings = [beat_map[i] for i in sorted(beat_map)]
             return {
                 "totalSec": round(final_total, 2),
@@ -730,7 +857,7 @@ def remaster_existing_audio(limit: int | None = None) -> int:
 
         print(f"Remastering {book.get('id')} -> {new_audio_rel} ...", flush=True)
         segments = build_spoken_segments(book)
-        timings = synthesize_mp3_with_edge_tts(segments, new_audio_abs)
+        timings = synthesize_mp3_with_edge_tts(segments, new_audio_abs, book=book)
         if not timings:
             print(f"  Skipped {book.get('id')} (Edge TTS failed).", flush=True)
             continue
@@ -753,7 +880,35 @@ def remaster_existing_audio(limit: int | None = None) -> int:
     return 0
 
 
+def sync_existing_audio_timings() -> int:
+    """Measure and store exact beat/sentence audioTimings into data/books.json for existing MP3s."""
+    store = load_books_store()
+    books = store.get("books", [])
+    updated = 0
+    for book in books:
+        rel = book.get("audioUrl")
+        if not rel:
+            continue
+        abs_path = ROOT / rel
+        timings = extract_audio_timings_from_mp3(book, abs_path)
+        if timings:
+            exact_sent_beats = sum(1 for bt in timings["beats"] if "sentenceStartsSec" in bt)
+            book["audioTimings"] = timings
+            updated += 1
+            print(f"  Synced {book.get('id')}: {len(timings['beats'])} beats ({exact_sent_beats} sentence-locked), introEnd={timings['introEndSec']}s", flush=True)
+    if updated > 0:
+        now_iso = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).isoformat(timespec="seconds")
+        BOOKS_FILE.write_text(
+            json.dumps({"generatedAt": now_iso, "books": books}, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    print(f"Updated audioTimings for {updated} books.", flush=True)
+    return 0
+
+
 def main() -> int:
+    if "--sync-timings" in sys.argv:
+        return sync_existing_audio_timings()
     if "--remaster-existing" in sys.argv:
         limit = None
         for idx, arg in enumerate(sys.argv):
@@ -813,7 +968,7 @@ def main() -> int:
     mp3_abs = ROOT / mp3_rel
     segments = build_spoken_segments(book_entry)
     script_text = build_spoken_script(book_entry)
-    timings = synthesize_mp3_with_edge_tts(segments, mp3_abs)
+    timings = synthesize_mp3_with_edge_tts(segments, mp3_abs, book=book_entry)
     if timings:
         book_entry["audioUrl"] = mp3_rel
         book_entry["audioTimings"] = timings

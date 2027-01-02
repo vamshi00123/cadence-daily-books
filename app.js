@@ -416,7 +416,8 @@
         narrEnd: (b.narrEndSec || b.sparkStartSec || b.sparkEndSec || 0) * scale,
         sparkStart: (b.sparkStartSec || b.narrEndSec || 0) * scale,
         end: (b.sparkEndSec || b.narrEndSec || 0) * scale,
-        duration: Math.max(1, ((b.sparkEndSec || b.narrEndSec || 0) - (b.startSec || 0)) * scale)
+        duration: Math.max(1, ((b.sparkEndSec || b.narrEndSec || 0) - (b.startSec || 0)) * scale),
+        sentenceStarts: Array.isArray(b.sentenceStartsSec) ? b.sentenceStartsSec.map((s) => s * scale) : null
       }));
       return {
         totalSec: safeTotal,
@@ -739,14 +740,18 @@
     dom.activeBeatProse.replaceChildren();
     state.sentenceRanges = [];
 
+    const sentenceWeight = (str) => {
+      const commas = (str.match(/,|—|;/g) || []).length;
+      return str.length + commas * 4 + 10;
+    };
     let totalChars = 0;
-    parts.forEach((s) => { totalChars += s.length + 6; });
+    parts.forEach((s) => { totalChars += sentenceWeight(s); });
     totalChars = Math.max(1, totalChars);
 
     let cursor = 0;
     parts.forEach((sentence, sIdx) => {
       const startFrac = cursor / totalChars;
-      cursor += sentence.length + 6;
+      cursor += sentenceWeight(sentence);
       const endFrac = cursor / totalChars;
 
       const span = document.createElement("span");
@@ -785,7 +790,8 @@
       dom.spotlightReader.classList.add("beat-entering");
     }
 
-    updateKaraokeSpotlight(0);
+    state.lastExactSentenceIdx = null;
+    updateKaraokeSpotlight(0, 0);
   }
 
   function clipSentenceSpark(book, beat, clipKey, quoteText, beatIndex, timestampSec, spanEl) {
@@ -814,23 +820,44 @@
   function getBeatSyncStateForSec(sec) {
     const tl = getActiveTimeline();
     if (state.playbackMode === "mp3" && sec < tl.introEnd) {
-      return { progress: -1, phase: "intro" };
+      return { progress: -1, phase: "intro", exactIdx: -1 };
     }
     if (state.playbackMode === "mp3" && sec >= tl.outroStart) {
-      return { progress: 1.0, phase: "outro" };
+      return { progress: 1.0, phase: "outro", exactIdx: state.sentenceRanges.length };
     }
     const win = tl.beats[state.activeBeatIndex];
-    if (!win) return { progress: 0, phase: "narrative" };
+    if (!win) return { progress: 0, phase: "narrative", exactIdx: 0 };
     if (sec >= win.sparkStart) {
-      return { progress: 1.0, phase: "spark" };
+      return { progress: 1.0, phase: "spark", exactIdx: state.sentenceRanges.length };
+    }
+    if (sec < win.titleEnd - 0.15) {
+      return { progress: 0, phase: "narrative", exactIdx: -1 };
+    }
+    if (Array.isArray(win.sentenceStarts) && win.sentenceStarts.length && win.sentenceStarts.length === state.sentenceRanges.length) {
+      const probe = sec + 0.14;
+      let idx = 0;
+      for (let i = 0; i < win.sentenceStarts.length; i++) {
+        if (probe >= win.sentenceStarts[i]) idx = i;
+        else break;
+      }
+      const nextBoundary = idx + 1 < win.sentenceStarts.length ? win.sentenceStarts[idx + 1] : win.narrEnd;
+      const curStart = win.sentenceStarts[idx];
+      const fracWithinSent = Math.min(1, Math.max(0, (probe - curStart) / Math.max(0.4, nextBoundary - curStart)));
+      const nCount = Math.max(1, win.sentenceStarts.length);
+      return {
+        progress: Math.min(1, Math.max(0, (idx + fracWithinSent) / nCount)),
+        phase: "narrative",
+        exactIdx: idx
+      };
     }
     if (sec <= win.titleEnd) {
-      return { progress: 0, phase: "narrative" };
+      return { progress: 0, phase: "narrative", exactIdx: 0 };
     }
     const narrSpan = Math.max(0.5, win.narrEnd - win.titleEnd);
     return {
       progress: Math.min(1, Math.max(0, (sec - win.titleEnd) / narrSpan)),
-      phase: "narrative"
+      phase: "narrative",
+      exactIdx: null
     };
   }
 
@@ -854,15 +881,17 @@
   function getBeatProgressForSec(sec) {
     const sync = getBeatSyncStateForSec(sec);
     updateSectionStatusLabel(sync.phase);
+    state.lastExactSentenceIdx = sync.exactIdx;
     return sync.progress;
   }
 
-  function updateKaraokeSpotlight(beatProgress) {
+  function updateKaraokeSpotlight(beatProgress, explicitIdx = undefined) {
     const clampedPct = beatProgress < 0 ? 0 : Math.min(100, Math.round(beatProgress * 100));
     dom.spotlightProgressFill.style.width = `${clampedPct}%`;
     if (!state.sentenceRanges.length) return;
 
-    if (beatProgress < 0) {
+    const exactIdx = explicitIdx !== undefined ? explicitIdx : state.lastExactSentenceIdx;
+    if (beatProgress < 0 || exactIdx === -1) {
       if (state.currentSentenceIdx !== -1 || state.sentenceRanges[0]?.el.classList.contains("is-current")) {
         state.currentSentenceIdx = -1;
         state.sentenceRanges.forEach((r) => {
@@ -873,9 +902,11 @@
       return;
     }
 
-    let activeIdx = beatProgress >= 1.0
-      ? state.sentenceRanges.length
-      : state.sentenceRanges.findIndex((r) => beatProgress >= r.startFrac && beatProgress <= r.endFrac);
+    let activeIdx = typeof exactIdx === "number"
+      ? exactIdx
+      : (beatProgress >= 1.0
+        ? state.sentenceRanges.length
+        : state.sentenceRanges.findIndex((r) => beatProgress >= r.startFrac && beatProgress <= r.endFrac));
     if (activeIdx === -1) activeIdx = beatProgress >= 0.99 ? state.sentenceRanges.length - 1 : 0;
     if (activeIdx === state.currentSentenceIdx && state.isPlaying) return;
     state.currentSentenceIdx = activeIdx;
@@ -1451,14 +1482,14 @@
       sawBoundary = true;
       if (ev.charIndex < narrStartChar) {
         updateSectionStatusLabel("narrative");
-        updateKaraokeSpotlight(0);
+        updateKaraokeSpotlight(0, -1);
       } else if (ev.charIndex >= narrEndChar) {
         updateSectionStatusLabel("spark");
-        updateKaraokeSpotlight(1.0);
+        updateKaraokeSpotlight(1.0, state.sentenceRanges.length);
       } else {
         updateSectionStatusLabel("narrative");
         const frac = Math.min(1, Math.max(0, (ev.charIndex - narrStartChar) / Math.max(1, spokenNarr.length)));
-        updateKaraokeSpotlight(frac);
+        updateKaraokeSpotlight(frac, null);
       }
     };
 
