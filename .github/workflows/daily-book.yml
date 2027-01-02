@@ -31,20 +31,20 @@ jobs:
           sudo apt-get install -y ffmpeg
           pip install --no-cache-dir -r requirements.txt
 
-      - name: Download open-source Piper neural voice model
+      - name: Download open-source Male High-Quality Piper neural voice model
         run: |
           mkdir -p models/piper
-          curl -fsSL -o models/piper/en_US-lessac-medium.onnx \
-            https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx
-          curl -fsSL -o models/piper/en_US-lessac-medium.onnx.json \
-            https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
+          curl -fsSL -o models/piper/en_US-ryan-high.onnx \
+            https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/ryan/high/en_US-ryan-high.onnx
+          curl -fsSL -o models/piper/en_US-ryan-high.onnx.json \
+            https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/ryan/high/en_US-ryan-high.onnx.json
 
       - name: Generate today's book summary and MP3 audio
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          EDGE_TTS_VOICE: en-US-AndrewMultilingualNeural
-          EDGE_TTS_SPARK_VOICE: en-US-AndrewMultilingualNeural
-          PIPER_MODEL_PATH: models/piper/en_US-lessac-medium.onnx
+          EDGE_TTS_VOICE: en-US-GuyNeural
+          EDGE_TTS_SPARK_VOICE: en-US-GuyNeural
+          PIPER_MODEL_PATH: models/piper/en_US-ryan-high.onnx
           AMAZON_AFFILIATE_TAG: ${{ secrets.AMAZON_AFFILIATE_TAG }}
           BOOKSHOP_AFFILIATE_TAG: ${{ secrets.BOOKSHOP_AFFILIATE_TAG }}
           SITE_URL: ${{ vars.APP_URL || 'https://vk-summery.vercel.app' }}

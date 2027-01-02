@@ -1222,12 +1222,12 @@
     const voices = window.speechSynthesis.getVoices() || [];
     const enVoices = voices.filter((v) => /^en[-_]/i.test(v.lang || ""));
     const pool = enVoices.length ? enVoices : voices;
-    const femaleRe = /\b(?:ava|emma|aria|jenny|samantha|victoria|karen|zira|hazel|susan|heera|neerja|kate|serena|moira|tessa|fiona|female)\b|google us english$/i;
+    const femaleRe = /\b(?:ava|emma|aria|jenny|samantha|victoria|karen|zira|hazel|susan|heera|neerja|kate|serena|moira|tessa|fiona|sonia|libby|natasha|clara|yan|michelle|ana|maisie|molly|rosa|asha|kavya|raveena|aditi|kathy|vicki|salli|joanna|kimberly|kendra|ivy|nicole|amy|veena|lekha|sangeeta|female|woman|girl)\b|google us english$/i;
     const nonFemalePool = pool.filter((v) => !femaleRe.test(v.name || ""));
     const searchPool = nonFemalePool.length ? nonFemalePool : pool;
     return (
-      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|eric|steffan|ryan|roger)\b.*(?:natural|neural|online)/i.test(v.name || "")) ||
-      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|ryan|david|mark|george|daniel|alex|fred|male)\b|google uk english male/i.test(v.name || "")) ||
+      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|eric|steffan|ryan|roger|william|liam|connor|mitchell|prabhat)\b.*(?:natural|neural|online)/i.test(v.name || "")) ||
+      searchPool.find((v) => /\b(?:andrew|brian|guy|christopher|ryan|david|mark|george|daniel|alex|fred|rishi|male)\b|google uk english male/i.test(v.name || "")) ||
       searchPool.find((v) => /natural|neural/i.test(v.name || "")) ||
       searchPool[0] ||
       null

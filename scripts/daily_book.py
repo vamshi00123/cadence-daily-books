@@ -408,7 +408,7 @@ def build_spoken_script(book: dict[str, Any]) -> str:
 
 def build_spoken_segments(book: dict[str, Any]) -> list[dict[str, Any]]:
     """Structure spoken script into expressive sections with natural pauses and Key Spark gravity."""
-    main_voice = os.environ.get("EDGE_TTS_VOICE", "en-US-AndrewMultilingualNeural").strip()
+    main_voice = os.environ.get("EDGE_TTS_VOICE", "en-US-GuyNeural").strip()
     spark_voice = os.environ.get("EDGE_TTS_SPARK_VOICE", main_voice).strip()
     segments: list[dict[str, Any]] = []
 
@@ -468,11 +468,13 @@ async def _synthesize_edge_segment(text: str, voice: str, rate: str, pitch: str,
     for attempt in range(3):
         try:
             comm = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
-            await comm.save(str(out_path))
+            await asyncio.wait_for(comm.save(str(out_path)), timeout=40)
             if out_path.exists() and out_path.stat().st_size > 256:
                 return
         except Exception as err:  # pragma: no cover - network retry
             last_err = err
+            if out_path.exists():
+                out_path.unlink(missing_ok=True)
             await asyncio.sleep(1.0 * (attempt + 1))
     raise RuntimeError(f"edge-tts failed after retries: {last_err}")
 
@@ -488,10 +490,10 @@ async def _synthesize_all_edge_segments(segments: list[dict[str, Any]], tmp_dir:
 
 STUDIO_MASTER_FILTER = (
     "highpass=f=85,"
-    "equalizer=f=150:t=q:w=1.0:g=2.5,"
-    "equalizer=f=340:t=q:w=1.2:g=-2.0,"
-    "equalizer=f=3800:t=q:w=1.2:g=2.5,"
-    "acompressor=threshold=-18dB:ratio=2.5:attack=10:release=120:makeup=2,"
+    "equalizer=f=145:t=q:w=1.0:g=1.8,"
+    "equalizer=f=320:t=q:w=1.2:g=-1.8,"
+    "equalizer=f=3600:t=q:w=1.2:g=2.2,"
+    "acompressor=threshold=-18dB:ratio=2.4:attack=10:release=120:makeup=2,"
     "loudnorm=I=-16:TP=-1.5:LRA=9"
 )
 
@@ -523,7 +525,7 @@ def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: P
                 label = f"s{idx}"
                 filter_prep.append(
                     f"[{stream_idx}:a]aresample=48000,aformat=channel_layouts=mono,"
-                    f"afade=t=in:d=0.005,areverse,afade=t=in:d=0.005,areverse[{label}]"
+                    f"afade=t=in:d=0.005[{label}]"
                 )
                 concat_refs.append(f"[{label}]")
                 stream_idx += 1
@@ -567,7 +569,7 @@ def synthesize_mp3_with_edge_tts(segments: list[dict[str, Any]], out_mp3_path: P
 
 def synthesize_mp3_with_piper(script_text: str, out_mp3_path: Path) -> bool:
     piper_bin = shutil.which("piper")
-    model_path = os.environ.get("PIPER_MODEL_PATH", str(ROOT / "models" / "piper" / "en_US-lessac-medium.onnx"))
+    model_path = os.environ.get("PIPER_MODEL_PATH", str(ROOT / "models" / "piper" / "en_US-ryan-high.onnx"))
     ffmpeg_bin = shutil.which("ffmpeg")
 
     if not piper_bin or not ffmpeg_bin or not Path(model_path).exists():
@@ -625,7 +627,60 @@ def prune_old_audio(keep_days: int = 45) -> None:
                 pass
 
 
+def remaster_existing_audio(limit: int | None = None) -> int:
+    """Re-synthesize existing MP3 editions with Studio Male Edge Neural voice + FFmpeg mastering."""
+    load_local_env()
+    store = load_books_store()
+    books = store.get("books", [])
+    updated_count = 0
+
+    for book in books:
+        old_audio_rel = book.get("audioUrl")
+        if not old_audio_rel:
+            continue
+        if limit is not None and updated_count >= limit:
+            break
+
+        date_str = str(book.get("date") or "2026-01-01")
+        slug = str(book.get("slug") or slugify(f"{book.get('title', '')}-{book.get('author', '')}"))
+        new_audio_rel = f"assets/audio/{date_str}-{slug[:32]}-studio.mp3"
+        new_audio_abs = ROOT / new_audio_rel
+        old_audio_abs = ROOT / old_audio_rel
+
+        if old_audio_rel == new_audio_rel and new_audio_abs.exists():
+            continue
+
+        print(f"Remastering {book.get('id')} -> {new_audio_rel} ...", flush=True)
+        segments = build_spoken_segments(book)
+        if not synthesize_mp3_with_edge_tts(segments, new_audio_abs):
+            print(f"  Skipped {book.get('id')} (Edge TTS failed).", flush=True)
+            continue
+
+        if old_audio_abs.exists() and old_audio_abs.resolve() != new_audio_abs.resolve():
+            old_audio_abs.unlink()
+
+        book["audioUrl"] = new_audio_rel
+        updated_count += 1
+        now_iso = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).isoformat(timespec="seconds")
+        BOOKS_FILE.write_text(
+            json.dumps({"generatedAt": now_iso, "books": books}, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        generate_rss_feed(books)
+        print(f"  OK ({new_audio_abs.stat().st_size} bytes)", flush=True)
+
+    print(f"Remastered {updated_count} editions cleanly.", flush=True)
+    return 0
+
+
 def main() -> int:
+    if "--remaster-existing" in sys.argv:
+        limit = None
+        for idx, arg in enumerate(sys.argv):
+            if arg == "--limit" and idx + 1 < len(sys.argv):
+                limit = int(sys.argv[idx + 1])
+        return remaster_existing_audio(limit=limit)
+
     load_local_env()
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -674,7 +729,7 @@ def main() -> int:
         "flashcards": ai_content["flashcards"],
     }
 
-    mp3_rel = f"assets/audio/{today_str}-{slug[:32]}.mp3"
+    mp3_rel = f"assets/audio/{today_str}-{slug[:32]}-studio.mp3"
     mp3_abs = ROOT / mp3_rel
     segments = build_spoken_segments(book_entry)
     script_text = build_spoken_script(book_entry)
